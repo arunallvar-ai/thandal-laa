@@ -67,7 +67,20 @@
     "extra": {
       "supabaseUrl": "https://clflpcyguowihheorwct.supabase.co",
       "supabaseKey": "sb_publishable_hxAZR5sP31HsHe-be0Nrrw_SVdroWFY",
-      "router": {}
+      "router": {},
+      "testMode": true,
+      "testLogins": [
+        {
+          "role": "agent",
+          "email": "demo.agent@example.com",
+          "password": "123456789"
+        },
+        {
+          "role": "admin",
+          "email": "demo.admin@example.com",
+          "password": "123456789"
+        }
+      ]
     },
     "experiments": {
       "typedRoutes": false

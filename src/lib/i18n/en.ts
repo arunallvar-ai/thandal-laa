@@ -410,4 +410,9 @@ export const en = {
   "m.tomorrow": "Tomorrow",
   "m.visit_saved": "Visit recorded.",
   "m.waiting": "Waiting for internet…",
+  "m.test_title": "Test mode",
+  "m.test_hint": "For testing only: open the app with the demo agency's sample data. No password needed.",
+  "m.open_as_agent": "Open as Agent",
+  "m.open_as_admin": "Open as Admin",
+  "m.email_login": "Log in with e-mail instead",
 } as const;

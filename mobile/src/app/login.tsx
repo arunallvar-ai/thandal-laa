@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { Button, Card, Field, Msg, Screen, Segmented, T } from "@/components/ui";
 import { BrandMark } from "@/components/BrandMark";
+import { TEST_LOGINS, TEST_MODE } from "@/lib/testMode";
 
 export default function Login() {
   const { t, lang, setLang } = useI18n();
@@ -15,6 +16,19 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(!TEST_MODE);
+  const [quick, setQuick] = useState<string | null>(null);
+
+  async function quickLogin(role: "agent" | "admin") {
+    const acc = TEST_LOGINS.find((a) => a.role === role);
+    if (!acc) return;
+    setErr(null);
+    setQuick(role);
+    const { error } = await supabase.auth.signInWithPassword({ email: acc.email, password: acc.password });
+    setQuick(null);
+    if (error) return setErr(/fetch|network/i.test(error.message) ? t("m.no_internet") : t("err.invalid_login"));
+    router.replace("/");
+  }
 
   async function submit() {
     setErr(null);
@@ -46,6 +60,17 @@ export default function Login() {
             <T variant="title">{t("app.name")}</T>
             <T tone="muted">{t("app.tagline")}</T>
           </View>
+          {TEST_MODE ? (
+            <Card style={{ gap: 12 }}>
+              <T variant="h2">{t("m.test_title")}</T>
+              <T tone="muted">{t("m.test_hint")}</T>
+              <Button title={t("m.open_as_agent")} icon="walk" big busy={quick === "agent"} disabled={quick !== null} onPress={() => quickLogin("agent")} />
+              <Button title={t("m.open_as_admin")} icon="briefcase" big variant="secondary" busy={quick === "admin"} disabled={quick !== null} onPress={() => quickLogin("admin")} />
+              {err && !showForm ? <Msg text={err} /> : null}
+              {!showForm ? <Button title={t("m.email_login")} variant="ghost" onPress={() => setShowForm(true)} /> : null}
+            </Card>
+          ) : null}
+          {showForm ? (
           <Card style={{ gap: 14 }}>
             <Field label={t("auth.email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" />
             <Field label={t("auth.password")} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} />
@@ -55,6 +80,7 @@ export default function Login() {
               {t("auth.forgot")}
             </Link>
           </Card>
+          ) : null}
           <View style={{ flexDirection: "row", justifyContent: "center", gap: 6 }}>
             <T tone="muted">{t("auth.no_account")}</T>
             <Link href="/signup" style={{ color: c.link, fontSize: 16, fontWeight: "700" }}>
