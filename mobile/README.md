@@ -25,6 +25,12 @@ once. Today's due list and dashboard numbers are cached so the agent can keep wo
 Limits: the database lets only an Admin record a payment dated before today, so a payment saved offline must be sent
 the same day (India time). If it is not, it shows under **More → Waiting payments** with the reason.
 
+## Test it on a phone (no install)
+
+Open **https://thandal-laa-mobile.vercel.app** on the phone (Vercel project `thandal-laa-mobile`, built from `mobile/`).
+Test mode is on: the first screen has **Open as Agent** / **Open as Admin**, which sign in with the demo accounts
+(Demo Agency sample data). Before release set `expo.extra.testMode` to `false` and remove `testLogins` in `app.json`.
+
 ## Run it
 
 ```bash
