@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.env
+.env.*
+!.env.example
+.DS_Store
+npm-debug.log*
+# never commit database passwords or service-role keys
+*.pem
+supabase/.temp/
+supabase/.branches/

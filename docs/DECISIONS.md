@@ -1,0 +1,29 @@
+# Decisions
+
+## Unresolved business decisions (NOT guessed; built as configuration, status `pending`)
+
+| ID | Decision | How the system handles it today |
+|---|---|---|
+| D-01 | Interest method and rate basis | Per-agency setting. Supported: flat, monthly_flat, reducing_balance, fixed_total. Loans are blocked until the Admin approves rules. Each loan snapshots the method/basis it was created with |
+| D-02 | Meaning of a "period" (day-count) | **Assumption:** 30-day month (daily = 1/30, weekly = 7/30 month). Flagged; needs confirmation |
+| D-03 | Holiday / weekend / month-end rules | Only `none` (no adjustment) is implemented |
+| D-04 | Allocation order | Per-agency, any order of penalty/interest/principal; snapshotted per loan; interest and principal are applied to the oldest instalment first |
+| D-05 | Advance payments | Per-agency: `credit_balance` (kept on the loan) or `reject` |
+| D-06 | Unpaid vs overdue | Overdue = an instalment unpaid more than `overdue_grace_days` after its due date (configurable, default 0) |
+| D-07 | Agent authority | Agents: collect on assigned loans, record visits, settle. Registering borrowers and adding penalties are Admin-toggled. Agents cannot backdate, reverse, waive, create loans, change status |
+| D-08 | Aadhaar retention | **Not implemented** (legal review required first) |
+| D-09 | In-app borrower payment | Not in release 1. Borrower portal is read-only (no payments, no receipts) |
+| D-10 | Full offline collections | Not in release 1 (online-first; idempotency keys make retry safe). Documented as deferred |
+| D-11 | Branches | Not modelled. One agency = one tenant |
+
+## Engineering decisions
+
+* **E-01 Writes via RPC only.** Clients have SELECT only. Role is read from `organization_memberships`, never from client claims.
+* **E-02 Self-serve agency creation** is open to any signed-in user (needed for onboarding). Revisit if you want invite-only.
+* **E-03 Agents are added by e-mail** after they sign up themselves, so no service-role key is required.
+* **E-04 Ledger is single-entry, append-only** (not full double-entry). Reversals are compensating rows.
+* **E-05 `reducing_balance` with `per_term` rate basis is rejected** (ambiguous).
+* **E-06 Borrower identity = a verified mobile number** (OTP-confirmed in Supabase Auth). An agency sees nothing of a borrower's other agencies; a borrower sees an agency's loans only after approving the link.
+* **E-07 Which payment methods need agent hand-over** is not defined; all collections by an agent can be settled.
+* **E-08 Backdating**: Admin only, reason required, never future-dated. Zero-value visits are `collection_attempts`, not payments.
+* **E-09 Time zone**: business dates are Asia/Kolkata.
