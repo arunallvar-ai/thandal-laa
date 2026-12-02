@@ -1,0 +1,385 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Animated,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/lib/theme";
+
+export type IconName = keyof typeof Ionicons.glyphMap;
+
+export function tap() {
+  Haptics.selectionAsync().catch(() => undefined);
+}
+
+/** Scrollable screen body with pull-to-refresh and safe bottom padding. */
+export function Screen({
+  children,
+  refreshing,
+  onRefresh,
+  padded = true,
+  keyboard = false,
+}: {
+  children: ReactNode;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  padded?: boolean;
+  keyboard?: boolean;
+}) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.bg }}
+      contentContainerStyle={{ padding: padded ? 16 : 0, paddingBottom: 32 + insets.bottom, gap: 14 }}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={keyboard ? "interactive" : "on-drag"}
+      refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={c.brand} colors={[c.brand]} /> : undefined}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+export function T({
+  children,
+  variant = "body",
+  tone,
+  style,
+  numberOfLines,
+}: {
+  children: ReactNode;
+  variant?: "title" | "h2" | "body" | "small" | "label" | "big" | "money";
+  tone?: "muted" | "danger" | "ok" | "warn" | "brand" | "link" | "onBrand";
+  style?: StyleProp<TextStyle>;
+  numberOfLines?: number;
+}) {
+  const { c } = useTheme();
+  const color = tone ? { muted: c.muted, danger: c.danger, ok: c.ok, warn: c.warn, brand: c.brand, link: c.link, onBrand: c.onBrand }[tone] : c.text;
+  return (
+    <Text style={[styles[variant], { color }, style]} numberOfLines={numberOfLines}>
+      {children}
+    </Text>
+  );
+}
+
+export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+  const { c } = useTheme();
+  const base = [styles.card, { backgroundColor: c.card, borderColor: c.line }, style];
+  if (!onPress) return <View style={base}>{children}</View>;
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => [base, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+export function Button({
+  title,
+  onPress,
+  variant = "primary",
+  big = false,
+  busy = false,
+  disabled = false,
+  icon,
+  style,
+}: {
+  title: string;
+  onPress: () => void;
+  variant?: "primary" | "secondary" | "danger" | "ghost";
+  big?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+  icon?: IconName;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { c } = useTheme();
+  const bg = { primary: c.brand, secondary: c.soft, danger: c.danger, ghost: "transparent" }[variant];
+  const fg = { primary: c.onBrand, secondary: c.text, danger: "#fff", ghost: c.link }[variant];
+  const off = disabled || busy;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={off}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.btn,
+        big && styles.btnBig,
+        { backgroundColor: bg, opacity: off ? 0.55 : 1 },
+        pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
+        style,
+      ]}
+    >
+      {busy ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={big ? 22 : 18} color={fg} /> : null}
+      <Text style={[styles.btnText, big && { fontSize: 18 }, { color: fg }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Field({ label, hint, style, ...rest }: TextInputProps & { label?: string; hint?: string; big?: boolean }) {
+  const { c } = useTheme();
+  const big = (rest as { big?: boolean }).big;
+  return (
+    <View style={{ gap: 6 }}>
+      {label ? <T variant="label">{label}</T> : null}
+      <TextInput
+        placeholderTextColor={c.muted}
+        {...rest}
+        style={[styles.input, big && styles.inputBig, { backgroundColor: c.field, borderColor: c.fieldLine, color: c.text }, style]}
+      />
+      {hint ? <T variant="small" tone="muted">{hint}</T> : null}
+    </View>
+  );
+}
+
+/** Single-choice pills (payment method, frequency, outcome …). */
+export function Chips<V extends string>({ value, options, onChange, label }: { value: V; options: [V, string][]; onChange: (v: V) => void; label?: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 6 }}>
+      {label ? <T variant="label">{label}</T> : null}
+      <View style={styles.chips}>
+        {options.map(([v, l]) => {
+          const on = v === value;
+          return (
+            <Pressable
+              key={v}
+              onPress={() => {
+                tap();
+                onChange(v);
+              }}
+              style={({ pressed }) => [
+                styles.chip,
+                { borderColor: on ? c.brand : c.fieldLine, backgroundColor: on ? c.brand : c.field },
+                pressed && { transform: [{ scale: 0.96 }] },
+              ]}
+            >
+              <Text style={{ color: on ? c.onBrand : c.text, fontWeight: "600" }}>{l}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export function Stat({ label, value, tone, style }: { label: string; value: string; tone?: "danger" | "ok"; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Card style={[{ flex: 1, minWidth: 140, gap: 2 }, style]}>
+      <T variant="small" tone="muted">
+        {label}
+      </T>
+      <T variant="money" tone={tone}>
+        {value}
+      </T>
+    </Card>
+  );
+}
+
+export function Badge({ text, tone }: { text: string; tone?: "danger" | "ok" | "warn" }) {
+  const { c } = useTheme();
+  const bg = tone ? { danger: c.dangerBg, ok: c.okBg, warn: c.warnBg }[tone] : c.soft;
+  const fg = tone ? { danger: c.danger, ok: c.ok, warn: c.warn }[tone] : c.text;
+  return (
+    <View style={[styles.badge, { backgroundColor: bg }]}>
+      <Text style={{ color: fg, fontSize: 12, fontWeight: "700" }}>{text}</Text>
+    </View>
+  );
+}
+
+export function Msg({ text, tone = "danger" }: { text: string; tone?: "danger" | "ok" | "warn" }) {
+  const { c } = useTheme();
+  const bg = { danger: c.dangerBg, ok: c.okBg, warn: c.warnBg }[tone];
+  const fg = { danger: c.danger, ok: c.ok, warn: c.warn }[tone];
+  return (
+    <View style={[styles.msg, { backgroundColor: bg }]} accessibilityRole="alert">
+      <Text style={{ color: fg, fontSize: 15 }}>{text}</Text>
+    </View>
+  );
+}
+
+/** Tappable list row: title, subtitle, optional right side and chevron. */
+export function Row({
+  title,
+  subtitle,
+  right,
+  onPress,
+  icon,
+  first,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  right?: ReactNode;
+  onPress?: () => void;
+  icon?: IconName;
+  first?: boolean;
+}) {
+  const { c } = useTheme();
+  const body = (
+    <View style={[styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
+      {icon ? (
+        <View style={[styles.rowIcon, { backgroundColor: c.soft }]}>
+          <Ionicons name={icon} size={20} color={c.brand} />
+        </View>
+      ) : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        {typeof title === "string" ? (
+          <T style={{ fontWeight: "600" }} numberOfLines={1}>
+            {title}
+          </T>
+        ) : (
+          title
+        )}
+        {typeof subtitle === "string" ? (
+          <T variant="small" tone="muted" numberOfLines={1}>
+            {subtitle}
+          </T>
+        ) : (
+          subtitle
+        )}
+      </View>
+      {right}
+      {onPress ? <Ionicons name="chevron-forward" size={18} color={c.muted} /> : null}
+    </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => pressed && { backgroundColor: c.soft }}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+export function List({ children }: { children: ReactNode }) {
+  const { c } = useTheme();
+  return <View style={[styles.list, { backgroundColor: c.card, borderColor: c.line }]}>{children}</View>;
+}
+
+export function Empty({ text, icon = "file-tray-outline" }: { text: string; icon?: IconName }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ alignItems: "center", paddingVertical: 28, gap: 8 }}>
+      <Ionicons name={icon} size={34} color={c.muted} />
+      <T tone="muted" style={{ textAlign: "center" }}>
+        {text}
+      </T>
+    </View>
+  );
+}
+
+/** Grey pulsing blocks shown while a screen loads, so a slow network never looks frozen. */
+export function Skeleton({ rows = 4 }: { rows?: number }) {
+  const { c } = useTheme();
+  const a = useRef(new Animated.Value(0.5)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(a, { toValue: 1, duration: 650, useNativeDriver: true }),
+        Animated.timing(a, { toValue: 0.5, duration: 650, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [a]);
+  return (
+    <View style={{ padding: 16, gap: 12 }}>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        {[0, 1].map((i) => (
+          <Animated.View key={i} style={{ flex: 1, height: 78, borderRadius: 14, backgroundColor: c.soft, opacity: a }} />
+        ))}
+      </View>
+      {Array.from({ length: rows }, (_, i) => (
+        <Animated.View key={i} style={{ height: 64, borderRadius: 14, backgroundColor: c.soft, opacity: a }} />
+      ))}
+    </View>
+  );
+}
+
+export function KV({ label, value, first }: { label: string; value: ReactNode; first?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.kv, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
+      <T tone="muted" style={{ flexShrink: 1 }}>
+        {label}
+      </T>
+      {typeof value === "string" ? <T style={{ fontWeight: "700", textAlign: "right" }}>{value}</T> : value}
+    </View>
+  );
+}
+
+export function Segmented<V extends string>({ value, options, onChange }: { value: V; options: [V, string][]; onChange: (v: V) => void }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.seg, { backgroundColor: c.soft }]}>
+      {options.map(([v, l]) => {
+        const on = v === value;
+        return (
+          <Pressable
+            key={v}
+            onPress={() => {
+              tap();
+              onChange(v);
+            }}
+            style={[styles.segBtn, on && { backgroundColor: c.card, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 3, elevation: 1 }]}
+          >
+            <Text style={{ color: on ? c.text : c.muted, fontWeight: on ? "700" : "500" }}>{l}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontSize: 24, fontWeight: "700" },
+  h2: { fontSize: 17, fontWeight: "700" },
+  body: { fontSize: 16, lineHeight: 22 },
+  small: { fontSize: 13, lineHeight: 18 },
+  label: { fontSize: 14, fontWeight: "600" },
+  big: { fontSize: 20, fontWeight: "700" },
+  money: { fontSize: 22, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 16 },
+  btn: { minHeight: 50, borderRadius: 14, paddingHorizontal: 18, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  btnBig: { minHeight: 58 },
+  btnText: { fontSize: 16, fontWeight: "700" },
+  input: { minHeight: 50, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 16 },
+  inputBig: { minHeight: 64, fontSize: 28, fontWeight: "700" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, justifyContent: "center" },
+  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, alignSelf: "flex-start" },
+  msg: { padding: 12, borderRadius: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, minHeight: 60 },
+  rowIcon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, overflow: "hidden" },
+  kv: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingVertical: 10 },
+  seg: { flexDirection: "row", padding: 3, borderRadius: 12, gap: 2 },
+  segBtn: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+});
