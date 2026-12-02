@@ -96,6 +96,9 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
               backdate: t("collect.backdate"),
               collectedAt: t("collect.collected_at"),
               backdateReason: t("collect.backdate_reason"),
+              when: t("quick.when"),
+              whenAuto: t("quick.auto"),
+              extra: t("collect.extra"),
               methods: methodLabels,
             }}
           />

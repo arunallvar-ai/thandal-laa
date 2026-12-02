@@ -15,6 +15,10 @@ export interface CollectLabels {
   collectedAt: string;
   backdateReason: string;
   methods: Record<string, string>;
+  /** When set, the form shows the current date and time (India) that the payment will be saved with. */
+  when?: string;
+  whenAuto?: string;
+  extra?: string;
 }
 
 interface Props {
@@ -23,6 +27,21 @@ interface Props {
   suggestedAmount: string;
   isAdmin: boolean;
   labels: CollectLabels;
+  onSuccess?: (message: string) => void;
+}
+
+const nowIst = () =>
+  new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date());
+
+/** Live "now" clock so the collector sees the date and time that will be stored (the server stamps the real time). */
+function NowClock() {
+  const [now, setNow] = useState("");
+  useEffect(() => {
+    setNow(nowIst());
+    const id = setInterval(() => setNow(nowIst()), 15000);
+    return () => clearInterval(id);
+  }, []);
+  return <>{now}</>;
 }
 
 /**
@@ -30,7 +49,7 @@ interface Props {
  * a timeout-then-retry or a flaky connection can never post the same payment twice. A new key is created
  * only after the server confirms success.
  */
-export function CollectForm({ action, loanId, suggestedAmount, isAdmin, labels }: Props) {
+export function CollectForm({ action, loanId, suggestedAmount, isAdmin, labels, onSuccess }: Props) {
   const [state, formAction, pending] = useActionState(action, { ok: false } as ActionState);
   const [key, setKey] = useState("");
   const ref = useRef<HTMLFormElement>(null);
@@ -43,7 +62,9 @@ export function CollectForm({ action, loanId, suggestedAmount, isAdmin, labels }
     if (state.ok) {
       ref.current?.reset();
       setKey(crypto.randomUUID());
+      onSuccess?.(state.message ?? "");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -61,27 +82,40 @@ export function CollectForm({ action, loanId, suggestedAmount, isAdmin, labels }
         {labels.amount}
         <input name="amount" inputMode="decimal" autoComplete="off" required defaultValue={suggestedAmount} className="big" />
       </label>
-      <label>
-        {labels.method}
-        <select name="method" defaultValue="cash">
-          {Object.entries(labels.methods).map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {labels.reference}
-        <input name="reference" autoComplete="off" maxLength={100} />
-      </label>
-      <label>
-        {labels.notes}
-        <input name="notes" autoComplete="off" maxLength={300} />
-      </label>
+      {labels.when ? (
+        <div className="whenrow">
+          <span className="muted">{labels.when}</span>
+          <strong>
+            <NowClock />
+          </strong>
+          {labels.whenAuto ? <span className="badge ok">{labels.whenAuto}</span> : null}
+        </div>
+      ) : null}
+      <fieldset className="chips">
+        <legend>{labels.method}</legend>
+        {Object.entries(labels.methods).map(([v, l]) => (
+          <label key={v}>
+            <input type="radio" name="method" value={v} defaultChecked={v === "cash"} />
+            <span>{l}</span>
+          </label>
+        ))}
+      </fieldset>
+      <details className="extra">
+        <summary>{labels.extra ?? `${labels.reference} / ${labels.notes}`}</summary>
+        <div className="form">
+          <label>
+            {labels.reference}
+            <input name="reference" autoComplete="off" maxLength={100} />
+          </label>
+          <label>
+            {labels.notes}
+            <input name="notes" autoComplete="off" maxLength={300} />
+          </label>
+        </div>
+      </details>
       {isAdmin ? (
-        <fieldset>
-          <legend>{labels.backdate}</legend>
+        <details className="backdate">
+          <summary>{labels.backdate}</summary>
           <label>
             {labels.collectedAt}
             <input type="datetime-local" name="collected_at" />
@@ -90,7 +124,7 @@ export function CollectForm({ action, loanId, suggestedAmount, isAdmin, labels }
             {labels.backdateReason}
             <input name="backdate_reason" maxLength={200} />
           </label>
-        </fieldset>
+        </details>
       ) : null}
       {state.error ? (
         <p role="alert" className="msg error">

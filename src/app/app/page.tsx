@@ -5,6 +5,8 @@ import { getT } from "@/lib/i18n/server";
 import { Stat, MiniStat, Badge, Empty } from "@/components/ui";
 import { formatDate, formatPaise } from "@/lib/money";
 import { todayIst } from "@/lib/dates";
+import { QuickCollect } from "@/components/QuickCollect";
+import { recordCollectionAction, searchCollectTargetsAction } from "@/app/actions/business";
 
 export const metadata = { title: "Dashboard" };
 
@@ -54,13 +56,54 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <h1>{t("nav.home")}</h1>
       {rulesPending ? (
         <p className="msg warn">
           {t("dash.rules_pending")} <Link href="/app/settings">{t("nav.settings")}</Link>
         </p>
       ) : null}
       {dash.error ? <p className="msg error">{t("err.unknown")}</p> : null}
+
+      {active.platformOnly ? null : (
+        <QuickCollect
+          search={searchCollectTargetsAction}
+          record={recordCollectionAction}
+          isAdmin={isAdmin}
+          labels={{
+            title: t("quick.title"),
+            placeholder: t("quick.placeholder"),
+            searching: t("quick.searching"),
+            noMatch: t("quick.no_match"),
+            error: t("err.unknown"),
+            pick: t("quick.pick"),
+            due: t("quick.due"),
+            outstanding: t("dash.outstanding"),
+            nextDue: t("loans.next_due"),
+            overdue: t("loans.overdue"),
+            change: t("common.change"),
+            next: t("quick.next"),
+          }}
+          collectLabels={{
+            amount: t("collect.amount"),
+            method: t("collect.method"),
+            reference: t("collect.reference"),
+            notes: t("collect.notes"),
+            submit: t("collect.submit"),
+            backdate: t("collect.backdate"),
+            collectedAt: t("collect.collected_at"),
+            backdateReason: t("collect.backdate_reason"),
+            when: t("quick.when"),
+            whenAuto: t("quick.auto"),
+            extra: t("collect.extra"),
+            methods: {
+              cash: t("method.cash"),
+              upi: t("method.upi"),
+              bank_transfer: t("method.bank_transfer"),
+              cheque: t("method.cheque"),
+              other: t("method.other"),
+            },
+          }}
+        />
+      )}
 
       {isAdmin ? (
         <>
@@ -89,9 +132,6 @@ export default async function DashboardPage() {
             <Stat label={t("dash.expected_today")} value={d.expected_today_paise} money />
             <Stat label={t("dash.pending_collections")} value={d.pending_collection_count} />
           </div>
-          <Link href="/app/loans?due=1" className="btn big block">
-            {t("nav.collect")}
-          </Link>
           <details className="card more">
             <summary>{t("dash.more_numbers")}</summary>
             <dl className="kv">

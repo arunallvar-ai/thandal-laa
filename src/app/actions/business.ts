@@ -7,6 +7,7 @@ import { getSession } from "@/lib/session";
 import { fail, failKey, str, strOrNull, UUID_RE, type ActionState } from "@/lib/action";
 import { getT } from "@/lib/i18n/server";
 import { formatPaise, parseRupeesToPaise } from "@/lib/money";
+import { cleanSearch, todayIst } from "@/lib/dates";
 
 const METHODS = ["cash", "upi", "bank_transfer", "cheque", "other"] as const;
 const FREQUENCIES = ["daily", "weekly", "monthly"] as const;
@@ -243,6 +244,85 @@ export async function setLoanStatusAction(_p: ActionState, fd: FormData): Promis
 }
 
 /* ---------------- collections ---------------- */
+
+export interface CollectTarget {
+  loanId: string;
+  loanNumber: string;
+  borrowerName: string;
+  borrowerMobile: string;
+  outstandingPaise: number;
+  /** Unpaid instalments due up to today; if none, the next instalment. A suggestion only: the database allocates. */
+  duePaise: number;
+  nextDueDate: string | null;
+  isOverdue: boolean;
+}
+
+/**
+ * Quick-collect search: active loans whose borrower name or mobile matches. Agents only see loans assigned to them
+ * (RLS also limits what is visible). Read-only; the payment itself still goes through record_collection.
+ */
+export async function searchCollectTargetsAction(raw: string): Promise<{ ok: boolean; items: CollectTarget[] }> {
+  const c = await ctx();
+  if (!c) return { ok: false, items: [] };
+  const q = cleanSearch(raw);
+  if (q.length < 2) return { ok: true, items: [] };
+
+  let query = c.supabase
+    .from("loan_overview")
+    .select("id, loan_number, borrower_name, borrower_mobile, outstanding_paise, next_due_date, is_overdue, assigned_agent_id")
+    .eq("organization_id", c.org)
+    .eq("status", "active")
+    .or(`borrower_name.ilike.%${q}%,borrower_mobile.ilike.%${q}%`);
+  if (c.role !== "admin") query = query.eq("assigned_agent_id", c.userId);
+  const { data: loans, error } = await query.order("borrower_name", { ascending: true }).limit(10);
+  if (error) return { ok: false, items: [] };
+  const rows = (loans ?? []) as {
+    id: string;
+    loan_number: string;
+    borrower_name: string;
+    borrower_mobile: string;
+    outstanding_paise: number;
+    next_due_date: string | null;
+    is_overdue: boolean;
+  }[];
+  if (rows.length === 0) return { ok: true, items: [] };
+
+  const { data: inst } = await c.supabase
+    .from("loan_installments")
+    .select("loan_id, due_date, principal_due_paise, interest_due_paise, principal_paid_paise, interest_paid_paise")
+    .in(
+      "loan_id",
+      rows.map((r) => r.id),
+    )
+    .order("seq");
+  const today = todayIst();
+  const due = new Map<string, { upToToday: number; next: number }>();
+  for (const i of (inst ?? []) as { loan_id: string; due_date: string; principal_due_paise: number; interest_due_paise: number; principal_paid_paise: number; interest_paid_paise: number }[]) {
+    const left = i.principal_due_paise + i.interest_due_paise - i.principal_paid_paise - i.interest_paid_paise;
+    if (left <= 0) continue;
+    const d = due.get(i.loan_id) ?? { upToToday: 0, next: 0 };
+    if (i.due_date <= today) d.upToToday += left;
+    else if (d.next === 0) d.next = left;
+    due.set(i.loan_id, d);
+  }
+
+  return {
+    ok: true,
+    items: rows.map((r) => {
+      const d = due.get(r.id);
+      return {
+        loanId: r.id,
+        loanNumber: r.loan_number,
+        borrowerName: r.borrower_name,
+        borrowerMobile: r.borrower_mobile,
+        outstandingPaise: r.outstanding_paise,
+        duePaise: d ? d.upToToday || d.next : 0,
+        nextDueDate: r.next_due_date,
+        isOverdue: r.is_overdue,
+      };
+    }),
+  };
+}
 
 export async function recordCollectionAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const c = await ctx();
