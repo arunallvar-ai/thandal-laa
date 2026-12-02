@@ -34,6 +34,16 @@ Last updated: 2026-12-02. Only items with evidence are marked verified.
 | App (all-agency switcher, read-only banner) | Written; verified only by the Vercel build result below, not in a browser |
 | Super admin account | **Not created.** Owner signs up with an e-mail and a strong password of their own, then the role is granted by SQL |
 
+## Demo data (live DB) - delete before real use
+
+| Item | Detail |
+|---|---|
+| Demo agency | "Demo Agency (sample data)": 3 borrowers, 2 loans, 3 collections, 1 penalty; rules approved with **placeholder DEMO values** (not the owner's decision) |
+| Demo logins | `demo.admin@example.com` (Admin), `demo.agent@example.com` (Agent). Password was given to the owner in chat only, never stored in Git |
+| Created via | SQL (auth.users + identities) then the real RPCs; **login through the website not yet verified** |
+| End-to-end DB test | 22/22 checks passed in a rolled-back transaction (rules gate, schedule maths, idempotency, role limits, settlement lock, reversal, isolation, platform read-only) |
+| Remove | `delete from auth.users where email like 'demo.%@example.com'; delete from public.organizations where name like 'Demo Agency%';` (agency tables are append-only, so deleting the agency may need the dashboard/service role; check first) |
+
 ## Open items that need the user
 
 0. Sign up the super admin account (own e-mail + strong password) and tell me the e-mail so I can grant the role.
