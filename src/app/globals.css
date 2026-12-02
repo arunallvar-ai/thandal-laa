@@ -966,3 +966,68 @@ details[open] > summary ~ * {
   background: var(--card);
   border: 1px solid var(--line);
 }
+
+/* ---------- Mobile-first touches ---------- */
+
+html {
+  touch-action: manipulation; /* no double-tap zoom delay on buttons */
+}
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+input,
+select,
+textarea {
+  font-size: max(16px, 1em); /* iOS zooms into fields below 16px */
+}
+
+/* Home due list: name on the left, one-tap Collect on the right */
+.duelist li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.duelist .who {
+  display: grid;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.duelist .who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duelist .who .muted {
+  font-size: 0.85rem;
+}
+.duelist .amt {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.btn.collectbtn {
+  flex: none;
+  min-height: 42px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+}
+
+/* Tables: fewer columns on phones */
+.narrow-only {
+  display: none;
+}
+@media (max-width: 560px) {
+  .wide-only {
+    display: none;
+  }
+  .narrow-only {
+    display: table-cell;
+  }
+  th,
+  td {
+    padding: 10px 4px;
+  }
+}

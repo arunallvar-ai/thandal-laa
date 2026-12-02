@@ -261,22 +261,19 @@ export interface CollectTarget {
  * Quick-collect search: active loans whose borrower name or mobile matches. Agents only see loans assigned to them
  * (RLS also limits what is visible). Read-only; the payment itself still goes through record_collection.
  */
-export async function searchCollectTargetsAction(raw: string): Promise<{ ok: boolean; items: CollectTarget[] }> {
-  const c = await ctx();
-  if (!c) return { ok: false, items: [] };
-  const q = cleanSearch(raw);
-  if (q.length < 2) return { ok: true, items: [] };
+type Ctx = NonNullable<Awaited<ReturnType<typeof ctx>>>;
+const TARGET_COLS = "id, loan_number, borrower_name, borrower_mobile, outstanding_paise, next_due_date, is_overdue";
 
-  let query = c.supabase
-    .from("loan_overview")
-    .select("id, loan_number, borrower_name, borrower_mobile, outstanding_paise, next_due_date, is_overdue, assigned_agent_id")
-    .eq("organization_id", c.org)
-    .eq("status", "active")
-    .or(`borrower_name.ilike.%${q}%,borrower_mobile.ilike.%${q}%`);
+/** Active loans visible to the caller (agents: only loans assigned to them; RLS also applies). */
+function targetQuery(c: Ctx) {
+  let query = c.supabase.from("loan_overview").select(TARGET_COLS).eq("organization_id", c.org).eq("status", "active");
   if (c.role !== "admin") query = query.eq("assigned_agent_id", c.userId);
-  const { data: loans, error } = await query.order("borrower_name", { ascending: true }).limit(10);
-  if (error) return { ok: false, items: [] };
-  const rows = (loans ?? []) as {
+  return query;
+}
+
+/** Adds the "due now" suggestion: unpaid instalments due up to today, else the next instalment. */
+async function toTargets(c: Ctx, data: unknown): Promise<CollectTarget[]> {
+  const rows = (data ?? []) as {
     id: string;
     loan_number: string;
     borrower_name: string;
@@ -285,8 +282,7 @@ export async function searchCollectTargetsAction(raw: string): Promise<{ ok: boo
     next_due_date: string | null;
     is_overdue: boolean;
   }[];
-  if (rows.length === 0) return { ok: true, items: [] };
-
+  if (rows.length === 0) return [];
   const { data: inst } = await c.supabase
     .from("loan_installments")
     .select("loan_id, due_date, principal_due_paise, interest_due_paise, principal_paid_paise, interest_paid_paise")
@@ -298,30 +294,52 @@ export async function searchCollectTargetsAction(raw: string): Promise<{ ok: boo
   const today = todayIst();
   const due = new Map<string, { upToToday: number; next: number }>();
   for (const i of (inst ?? []) as { loan_id: string; due_date: string; principal_due_paise: number; interest_due_paise: number; principal_paid_paise: number; interest_paid_paise: number }[]) {
-    const left = i.principal_due_paise + i.interest_due_paise - i.principal_paid_paise - i.interest_paid_paise;
+    const left = Number(i.principal_due_paise) + Number(i.interest_due_paise) - Number(i.principal_paid_paise) - Number(i.interest_paid_paise);
     if (left <= 0) continue;
     const d = due.get(i.loan_id) ?? { upToToday: 0, next: 0 };
     if (i.due_date <= today) d.upToToday += left;
     else if (d.next === 0) d.next = left;
     due.set(i.loan_id, d);
   }
+  return rows.map((r) => {
+    const d = due.get(r.id);
+    return {
+      loanId: r.id,
+      loanNumber: r.loan_number,
+      borrowerName: r.borrower_name,
+      borrowerMobile: r.borrower_mobile,
+      outstandingPaise: Number(r.outstanding_paise),
+      duePaise: d ? d.upToToday || d.next : 0,
+      nextDueDate: r.next_due_date,
+      isOverdue: r.is_overdue,
+    };
+  });
+}
 
-  return {
-    ok: true,
-    items: rows.map((r) => {
-      const d = due.get(r.id);
-      return {
-        loanId: r.id,
-        loanNumber: r.loan_number,
-        borrowerName: r.borrower_name,
-        borrowerMobile: r.borrower_mobile,
-        outstandingPaise: r.outstanding_paise,
-        duePaise: d ? d.upToToday || d.next : 0,
-        nextDueDate: r.next_due_date,
-        isOverdue: r.is_overdue,
-      };
-    }),
-  };
+/**
+ * Quick-collect search: active loans whose borrower name or mobile matches. Read-only; the payment itself still goes
+ * through record_collection.
+ */
+export async function searchCollectTargetsAction(raw: string): Promise<{ ok: boolean; items: CollectTarget[] }> {
+  const c = await ctx();
+  if (!c) return { ok: false, items: [] };
+  const q = cleanSearch(raw);
+  if (q.length < 2) return { ok: true, items: [] };
+  const { data, error } = await targetQuery(c)
+    .or(`borrower_name.ilike.%${q}%,borrower_mobile.ilike.%${q}%`)
+    .order("borrower_name", { ascending: true })
+    .limit(10);
+  if (error) return { ok: false, items: [] };
+  return { ok: true, items: await toTargets(c, data) };
+}
+
+/** One loan for quick collect (used when tapping "Collect" in the due list). Null if not active or not visible. */
+export async function collectTargetById(loanId: string): Promise<CollectTarget | null> {
+  const c = await ctx();
+  if (!c || !UUID_RE.test(loanId)) return null;
+  const { data, error } = await targetQuery(c).eq("id", loanId).limit(1);
+  if (error) return null;
+  return (await toTargets(c, data))[0] ?? null;
 }
 
 export async function recordCollectionAction(_p: ActionState, fd: FormData): Promise<ActionState> {

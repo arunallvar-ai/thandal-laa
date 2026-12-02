@@ -28,6 +28,8 @@ interface Props {
   search: Search;
   record: RecordAction;
   isAdmin: boolean;
+  /** Loan chosen elsewhere (e.g. tapping Collect in the due list). */
+  initial?: CollectTarget | null;
   labels: QuickLabels;
   collectLabels: CollectLabels;
 }
@@ -38,11 +40,11 @@ const toRupees = (paise: number) => (paise > 0 ? `${Math.floor(paise / 100)}.${S
  * Home-screen collection: type a name or mobile, pick the loan, the amount due is filled in, date/time is automatic.
  * The payment is posted by the same record_collection path as the loan page (idempotent, atomic).
  */
-export function QuickCollect({ search, record, isAdmin, labels, collectLabels }: Props) {
+export function QuickCollect({ search, record, isAdmin, initial, labels, collectLabels }: Props) {
   const [q, setQ] = useState("");
   const [items, setItems] = useState<CollectTarget[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [picked, setPicked] = useState<CollectTarget | null>(null);
+  const [picked, setPicked] = useState<CollectTarget | null>(initial ?? null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const seq = useRef(0);
@@ -75,10 +77,13 @@ export function QuickCollect({ search, record, isAdmin, labels, collectLabels }:
     setItems(null);
     setDone(null);
     setQ("");
+    // Drop ?collect=… so a refresh does not reopen the same loan.
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
     requestAnimationFrame(() => input.current?.focus());
   }
 
   function change() {
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
     setPicked(null);
     setDone(null);
   }

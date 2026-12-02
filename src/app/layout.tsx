@@ -12,11 +12,15 @@ export const metadata: Metadata = {
   title: { default: "Thandal Laa", template: "%s · Thandal Laa" },
   description: "Loan management and collection platform / கடன் மற்றும் வசூல் மேலாண்மை",
   robots: { index: false, follow: false },
+  applicationName: "Thandal Laa",
+  appleWebApp: { capable: true, title: "Thandal Laa", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#0f1312" },

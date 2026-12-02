@@ -6,7 +6,7 @@ import { Stat, MiniStat, Badge, Empty } from "@/components/ui";
 import { formatDate, formatPaise } from "@/lib/money";
 import { todayIst } from "@/lib/dates";
 import { QuickCollect } from "@/components/QuickCollect";
-import { recordCollectionAction, searchCollectTargetsAction } from "@/app/actions/business";
+import { collectTargetById, recordCollectionAction, searchCollectTargetsAction } from "@/app/actions/business";
 
 export const metadata = { title: "Dashboard" };
 
@@ -19,7 +19,8 @@ interface LoanRow {
   is_overdue: boolean;
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ collect?: string }> }) {
+  const sp = await searchParams;
   const session = await getSession();
   const active = session?.active;
   if (!session || !active) return null;
@@ -34,6 +35,7 @@ export default async function DashboardPage() {
   const settings = isAdmin ? await supabase.from("organization_settings").select("financial_rules_status").eq("organization_id", org).maybeSingle() : null;
   const rulesPending = isAdmin && settings?.data?.financial_rules_status !== "approved";
 
+  const initial = sp.collect && !active.platformOnly ? await collectTargetById(sp.collect) : null;
   const today = todayIst();
   let loansQ = supabase
     .from("loan_overview")
@@ -65,6 +67,8 @@ export default async function DashboardPage() {
 
       {active.platformOnly ? null : (
         <QuickCollect
+          key={initial?.loanId ?? "search"}
+          initial={initial}
           search={searchCollectTargetsAction}
           record={recordCollectionAction}
           isAdmin={isAdmin}
@@ -151,18 +155,22 @@ export default async function DashboardPage() {
         {(dueLoans ?? []).length === 0 ? (
           <Empty>{t("common.none")}</Empty>
         ) : (
-          <ul className="list">
+          <ul className="list duelist">
             {((dueLoans ?? []) as LoanRow[]).map((l) => (
               <li key={l.id}>
-                <div className="row between">
-                  <Link href={`/app/loans/${l.id}`}>
-                    <strong>{l.borrower_name}</strong> · {l.loan_number}
+                <Link href={`/app/loans/${l.id}`} className="who">
+                  <strong>{l.borrower_name}</strong>
+                  <span className="muted">
+                    {l.loan_number} · {formatDate(l.next_due_date)} {l.is_overdue ? <Badge tone="danger">{t("loans.overdue")}</Badge> : null}
+                  </span>
+                </Link>
+                {active.platformOnly ? (
+                  <span className="amt">{formatPaise(l.outstanding_paise)}</span>
+                ) : (
+                  <Link href={`/app?collect=${l.id}`} className="btn small collectbtn" scroll>
+                    {t("nav.collect")}
                   </Link>
-                  <span>{formatPaise(l.outstanding_paise)}</span>
-                </div>
-                <div className="muted">
-                  {t("loans.next_due")}: {formatDate(l.next_due_date)} {l.is_overdue ? <Badge tone="danger">{t("loans.overdue")}</Badge> : null}
-                </div>
+                )}
               </li>
             ))}
           </ul>

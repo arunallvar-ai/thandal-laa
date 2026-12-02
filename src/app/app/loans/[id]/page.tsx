@@ -112,8 +112,9 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             <tr>
               <th>#</th>
               <th>{t("loans.due_date")}</th>
-              <th className="num">{t("loans.principal_part")}</th>
-              <th className="num">{t("loans.interest_part")}</th>
+              <th className="num wide-only">{t("loans.principal_part")}</th>
+              <th className="num wide-only">{t("loans.interest_part")}</th>
+              <th className="num narrow-only">{t("loans.amount_due")}</th>
               <th className="num">{t("loans.paid")}</th>
             </tr>
           </thead>
@@ -125,8 +126,9 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
                 <tr key={i.seq}>
                   <td>{i.seq}</td>
                   <td>{formatDate(i.due_date)}</td>
-                  <td className="num">{formatPaise(i.principal_due_paise)}</td>
-                  <td className="num">{formatPaise(i.interest_due_paise)}</td>
+                  <td className="num wide-only">{formatPaise(i.principal_due_paise)}</td>
+                  <td className="num wide-only">{formatPaise(i.interest_due_paise)}</td>
+                  <td className="num narrow-only">{formatPaise(due)}</td>
                   <td className="num">
                     {formatPaise(paid)} {paid >= due ? <Badge tone="ok">✓</Badge> : null}
                   </td>
