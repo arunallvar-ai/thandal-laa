@@ -18,6 +18,7 @@ export const ta: Record<keyof typeof en, string> = {
   "nav.my_loans": "என் கடன்கள்",
   "nav.agency_area": "நிறுவனப் பகுதி",
   "nav.switch_agency": "நிறுவனத்தை மாற்று",
+  "platform.banner": "தளநிர்வாகி பார்வை: படிக்க மட்டும். இந்த நிறுவனத்தைப் பார்க்கலாம், இங்கு எதையும் மாற்ற முடியாது.",
 
   "common.save": "சேமி",
   "common.saved": "சேமிக்கப்பட்டது.",

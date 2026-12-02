@@ -27,3 +27,12 @@
 * **E-07 Which payment methods need agent hand-over** is not defined; all collections by an agent can be settled.
 * **E-08 Backdating**: Admin only, reason required, never future-dated. Zero-value visits are `collection_attempts`, not payments.
 * **E-09 Time zone**: business dates are Asia/Kolkata.
+
+## E-10 Platform super admin (read-only)
+
+- Requested by the owner: one super admin who can access every agency.
+- Implemented as table `platform_admins` + additive SELECT policies (`platform_read`) on all tenant tables (migration 0009). Not covered: `borrower_identities` and `notifications` (personal cross-agency borrower data) and private storage objects (files are shown via the agency's own signed URLs only).
+- **Read-only.** Every write goes through RPCs that need an active agency membership, so the platform admin cannot record collections, edit loans or approve rules in any agency. If cross-agency writes are wanted, that is a separate decision (it affects audit and tenant isolation).
+- Reads by the platform admin are not written to `audit_logs` (Postgres cannot log SELECTs through RLS). Open item if access logging is required.
+- No API can grant the role. Grant with SQL only: `insert into public.platform_admins (user_id, note) select id, 'super admin' from auth.users where email = '<email>';`
+- The account is a normal Supabase Auth user (e-mail + a strong password chosen by the owner). Weak shared passwords are not acceptable for this role.

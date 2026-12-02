@@ -36,6 +36,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
         ))}
       </nav>
+      {session.active.platformOnly ? (
+        <p className="muted" role="status" style={{ margin: "8px 12px" }}>
+          {t("platform.banner")}
+        </p>
+      ) : null}
       <main>{children}</main>
     </>
   );

@@ -15,6 +15,7 @@ export const en = {
   "nav.my_loans": "My loans",
   "nav.agency_area": "Agency area",
   "nav.switch_agency": "Switch agency",
+  "platform.banner": "Platform admin view: read-only. You can see this agency but cannot change anything here.",
 
   "common.save": "Save",
   "common.saved": "Saved.",

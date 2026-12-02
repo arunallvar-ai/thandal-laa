@@ -15,6 +15,8 @@ export interface Membership {
   organization_id: string;
   role: Role;
   org: OrgInfo;
+  /** True when the user can see this agency only as a platform admin (read-only, no membership). */
+  platformOnly?: boolean;
 }
 
 export interface Session {
@@ -24,6 +26,8 @@ export interface Session {
   memberships: Membership[];
   active: Membership | null;
   hasBorrowerIdentity: boolean;
+  /** Platform super admin: read-only access to every agency (writes still need a membership). */
+  platformAdmin: boolean;
 }
 
 type Raw = {
@@ -40,7 +44,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [{ data: rows }, { data: profile }, { data: ident }] = await Promise.all([
+  const [{ data: rows }, { data: profile }, { data: ident }, { data: pa }] = await Promise.all([
     supabase
       .from("organization_memberships")
       .select("organization_id, role, organizations(id, name, logo_path, default_language)")
@@ -48,7 +52,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
       .eq("status", "active"),
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
     supabase.from("borrower_identities").select("id").eq("user_id", user.id).maybeSingle(),
+    supabase.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
   ]);
+  const platformAdmin = Boolean(pa);
 
   const memberships: Membership[] = ((rows ?? []) as Raw[])
     .map((r) => {
@@ -56,6 +62,17 @@ export const getSession = cache(async (): Promise<Session | null> => {
       return o ? { organization_id: r.organization_id, role: r.role, org: o } : null;
     })
     .filter((m): m is Membership => m !== null);
+
+  if (platformAdmin) {
+    const { data: all } = await supabase
+      .from("organizations")
+      .select("id, name, logo_path, default_language")
+      .order("name");
+    const have = new Set(memberships.map((m) => m.organization_id));
+    for (const o of (all ?? []) as OrgInfo[]) {
+      if (!have.has(o.id)) memberships.push({ organization_id: o.id, role: "admin", org: o, platformOnly: true });
+    }
+  }
 
   const store = await cookies();
   const wanted = store.get("org")?.value;
@@ -68,6 +85,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     memberships,
     active,
     hasBorrowerIdentity: Boolean(ident),
+    platformAdmin,
   };
 });
 

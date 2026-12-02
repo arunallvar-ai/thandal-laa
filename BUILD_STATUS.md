@@ -26,8 +26,17 @@ Last updated: 2026-12-02. Only items with evidence are marked verified.
 | Vercel deploy of the app | **Done** | Git-linked; a push to `main` deploys to production |
 | GitHub repo / CI link | **Done** | repo pushed; `.github/workflows/ci.yml` present |
 
+## Platform super admin (migration 0009, decision E-10)
+
+| Item | Status |
+|---|---|
+| Table + policies on live DB | **Verified**: rolled-back test showed outsider sees 0 agencies, platform admin sees them, direct inserts and self-grant blocked; 24 `platform_read` policies; no test data left behind |
+| App (all-agency switcher, read-only banner) | Written; verified only by the Vercel build result below, not in a browser |
+| Super admin account | **Not created.** Owner signs up with an e-mail and a strong password of their own, then the role is granted by SQL |
+
 ## Open items that need the user
 
+0. Sign up the super admin account (own e-mail + strong password) and tell me the e-mail so I can grant the role.
 1. Add the Vercel URL(s) to Supabase Auth → URL Configuration (Site URL and redirect URLs), otherwise e-mail confirmation and password-reset links will not return to the app.
 2. Decide whether the site should be public: Vercel Authentication is currently on for all deployments except custom domains.
 3. Choose an SMS provider for borrower OTP (billing decision).
