@@ -1,7 +1,7 @@
 # Known limitations
 
 1. **The Next.js app has never been built.** Expect to fix some type/lint errors on the first real build.
-2. **No production deployment and no GitHub repository yet** (account not connected).
+2. **No browser/E2E testing yet.** The deployed app was only smoke-tested (login page, auth redirect); signed-in flows are unverified end to end.
 3. Borrower OTP needs an SMS provider; until configured, borrower portal sign-in cannot verify a mobile.
 4. Financial rules are blocked until an Admin approves them; the 30-day-month day-count (D-02) is an assumption; holiday handling is not implemented (D-03).
 5. No full offline mode; retry safety only (D-10). No push notifications; no scheduled reminders/overdue jobs.

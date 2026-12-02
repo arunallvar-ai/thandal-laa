@@ -3,7 +3,7 @@
 Bilingual (Tamil / English), mobile-first loan management and collection platform for multiple agencies.
 Roles: **Admin**, **Agent**, **Borrower**. Stack: Next.js (App Router, TypeScript), Supabase (Auth, Postgres, Storage), Vercel.
 
-> Status: database layer built and verified on the live Supabase project; Next.js app written and unit-tested in part but **not yet built by CI/Vercel** (no package install was possible in the authoring environment). See [BUILD_STATUS.md](BUILD_STATUS.md) for exact evidence and what is still open.
+> Status: database layer built and verified on the live Supabase project; Next.js app builds and deploys on Vercel (production build READY); only smoke-tested so far, signed-in flows not yet verified end to end. See [BUILD_STATUS.md](BUILD_STATUS.md) for exact evidence and what is still open.
 
 ## How it is built (short)
 
