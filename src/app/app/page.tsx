@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
-import { Stat, Badge, Empty } from "@/components/ui";
+import { Stat, MiniStat, Badge, Empty } from "@/components/ui";
 import { formatDate, formatPaise } from "@/lib/money";
 import { todayIst } from "@/lib/dates";
 
@@ -54,7 +54,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <h1>{t("nav.dashboard")}</h1>
+      <h1>{t("nav.home")}</h1>
       {rulesPending ? (
         <p className="msg warn">
           {t("dash.rules_pending")} <Link href="/app/settings">{t("nav.settings")}</Link>
@@ -63,32 +63,49 @@ export default async function DashboardPage() {
       {dash.error ? <p className="msg error">{t("err.unknown")}</p> : null}
 
       {isAdmin ? (
-        <div className="cards">
-          <Stat label={t("dash.borrowers")} value={d.borrowers} />
-          <Stat label={t("dash.active_loans")} value={d.active_loans} />
-          <Stat label={t("dash.disbursed")} value={d.principal_disbursed_paise} money />
-          <Stat label={t("dash.outstanding")} value={d.outstanding_paise} money />
-          <Stat label={t("dash.expected_today")} value={d.expected_today_paise} money />
-          <Stat label={t("dash.collected_today")} value={d.collected_today_paise} money />
-          <Stat label={t("dash.overdue")} value={d.overdue_count} />
-          <Stat label={t("dash.penalty_outstanding")} value={d.penalty_outstanding_paise} money />
-          <Stat label={t("dash.pending_settlements")} value={d.pending_settlements} />
-          <Stat label={t("dash.pending_settlement_amount")} value={d.pending_settlement_paise} money />
-        </div>
+        <>
+          <div className="cards key">
+            <Stat label={t("dash.collected_today")} value={d.collected_today_paise} money />
+            <Stat label={t("dash.expected_today")} value={d.expected_today_paise} money />
+            <Stat label={t("dash.overdue")} value={d.overdue_count} tone={Number(d.overdue_count) > 0 ? "danger" : undefined} />
+            <Stat label={t("dash.outstanding")} value={d.outstanding_paise} money />
+          </div>
+          <details className="card more">
+            <summary>{t("dash.more_numbers")}</summary>
+            <dl className="kv">
+              <MiniStat label={t("dash.borrowers")} value={d.borrowers} />
+              <MiniStat label={t("dash.active_loans")} value={d.active_loans} />
+              <MiniStat label={t("dash.disbursed")} value={d.principal_disbursed_paise} money />
+              <MiniStat label={t("dash.penalty_outstanding")} value={d.penalty_outstanding_paise} money />
+              <MiniStat label={t("dash.pending_settlements")} value={d.pending_settlements} />
+              <MiniStat label={t("dash.pending_settlement_amount")} value={d.pending_settlement_paise} money />
+            </dl>
+          </details>
+        </>
       ) : (
-        <div className="cards">
-          <Stat label={t("dash.assigned_borrowers")} value={d.assigned_borrowers} />
-          <Stat label={t("dash.expected_today")} value={d.expected_today_paise} money />
-          <Stat label={t("dash.collected_today")} value={d.collected_today_paise} money />
-          <Stat label={t("dash.pending_collections")} value={d.pending_collection_count} />
-          <Stat label={t("dash.unsettled")} value={d.unsettled_paise} money />
-          <Stat label={t("dash.pending_settlement_amount")} value={d.pending_settlement_paise} money />
-        </div>
+        <>
+          <div className="cards key">
+            <Stat label={t("dash.collected_today")} value={d.collected_today_paise} money />
+            <Stat label={t("dash.expected_today")} value={d.expected_today_paise} money />
+            <Stat label={t("dash.pending_collections")} value={d.pending_collection_count} />
+          </div>
+          <Link href="/app/loans?due=1" className="btn big block">
+            {t("nav.collect")}
+          </Link>
+          <details className="card more">
+            <summary>{t("dash.more_numbers")}</summary>
+            <dl className="kv">
+              <MiniStat label={t("dash.assigned_borrowers")} value={d.assigned_borrowers} />
+              <MiniStat label={t("dash.unsettled")} value={d.unsettled_paise} money />
+              <MiniStat label={t("dash.pending_settlement_amount")} value={d.pending_settlement_paise} money />
+            </dl>
+          </details>
+        </>
       )}
 
       <div className="card">
         <div className="row between">
-          <h2 style={{ margin: 0 }}>{t("dash.due_list")}</h2>
+          <h2 className="cardtitle">{t("dash.due_list")}</h2>
           <Link href="/app/loans?due=1">{t("common.view_all")}</Link>
         </div>
         {(dueLoans ?? []).length === 0 ? (
@@ -115,7 +132,7 @@ export default async function DashboardPage() {
       {isAdmin ? (
         <div className="card">
           <div className="row between">
-            <h2 style={{ margin: 0 }}>{t("dash.settlement_queue")}</h2>
+            <h2 className="cardtitle">{t("dash.settlement_queue")}</h2>
             <Link href="/app/settlements">{t("common.view_all")}</Link>
           </div>
           {(pendingSettlements ?? []).length === 0 ? (

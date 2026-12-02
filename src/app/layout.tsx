@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans, Noto_Sans_Tamil } from "next/font/google";
 import { getLang } from "@/lib/i18n/server";
+import { getTheme } from "@/lib/theme";
 import "./globals.css";
 
 // Tamil-capable font is loaded alongside Latin so Tamil text never falls back to a tofu/boxed glyph.
@@ -16,13 +17,17 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0f766e",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1312" },
+  ],
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
+  const theme = await getTheme();
   return (
-    <html lang={lang} className={`${latin.variable} ${tamil.variable}`}>
+    <html lang={lang} data-theme={theme === "system" ? undefined : theme} className={`${latin.variable} ${tamil.variable}`}>
       <body>{children}</body>
     </html>
   );

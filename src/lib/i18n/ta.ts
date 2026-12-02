@@ -18,6 +18,14 @@ export const ta: Record<keyof typeof en, string> = {
   "nav.my_loans": "என் கடன்கள்",
   "nav.agency_area": "நிறுவனப் பகுதி",
   "nav.switch_agency": "நிறுவனத்தை மாற்று",
+  "nav.home": "முகப்பு",
+  "nav.more": "மேலும்",
+  "nav.menu": "பட்டியல்",
+  "nav.language": "மொழி",
+  "theme.title": "தோற்றம்",
+  "theme.light": "வெளிச்சம்",
+  "theme.dark": "இருள்",
+  "theme.system": "தானியங்கி",
   "platform.banner": "தளநிர்வாகி பார்வை: படிக்க மட்டும். இந்த நிறுவனத்தைப் பார்க்கலாம், இங்கு எதையும் மாற்ற முடியாது.",
 
   "common.save": "சேமி",
@@ -78,6 +86,7 @@ export const ta: Record<keyof typeof en, string> = {
   "dash.unsettled": "வசூலித்தது, இன்னும் ஒப்படைக்கவில்லை",
   "dash.due_list": "செலுத்த வேண்டியவை மற்றும் தாமதமானவை",
   "dash.settlement_queue": "ஒப்படைப்பு வரிசை",
+  "dash.more_numbers": "மேலும் எண்ணிக்கைகள்",
   "dash.rules_pending": "நிதி விதிகள் இன்னும் அங்கீகரிக்கப்படவில்லை. நிர்வாகி அமைப்புகளில் அங்கீகரிக்கும் வரை கடன்கள் மற்றும் வசூல்கள் தடுக்கப்பட்டுள்ளன.",
 
   "borrowers.register": "கடன் பெற்றவரைப் பதிவு செய்",

@@ -15,6 +15,14 @@ export const en = {
   "nav.my_loans": "My loans",
   "nav.agency_area": "Agency area",
   "nav.switch_agency": "Switch agency",
+  "nav.home": "Home",
+  "nav.more": "More",
+  "nav.menu": "Menu",
+  "nav.language": "Language",
+  "theme.title": "Theme",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "theme.system": "Auto",
   "platform.banner": "Platform admin view: read-only. You can see this agency but cannot change anything here.",
 
   "common.save": "Save",
@@ -75,6 +83,7 @@ export const en = {
   "dash.unsettled": "Collected, not yet handed over",
   "dash.due_list": "Due and overdue",
   "dash.settlement_queue": "Settlement queue",
+  "dash.more_numbers": "More numbers",
   "dash.rules_pending": "Financial rules are not approved yet. Loans and collections are blocked until the Admin approves them in Settings.",
 
   "borrowers.register": "Register borrower",
