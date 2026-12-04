@@ -3,7 +3,7 @@ import { Image, View } from "react-native";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { pickAndUpload } from "@/lib/upload";
-import { Button, Msg, T } from "./ui";
+import { Button, Msg, T } from "@/components/ui";
 
 /** Camera-first photo capture with a gallery fallback. Calls onPath with the uploaded storage path. */
 export function PhotoField({ label, bucket, folder, onPath }: { label: string; bucket: "borrower-photos" | "settlement-evidence" | "agency-logos"; folder: string; onPath: (p: string | null) => void }) {

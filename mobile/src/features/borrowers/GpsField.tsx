@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import * as Location from "expo-location";
 import { useI18n } from "@/lib/i18n";
-import { Button, Msg, T } from "./ui";
+import { Button, Msg, T } from "@/components/ui";
 
 export interface Gps {
   latitude: number;

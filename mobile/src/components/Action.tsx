@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import { errorCode } from "@/lib/format";
-import { Button, Card, Msg, T, tap } from "./ui";
+import { Button, Card, Msg, T, tap } from "@/components/ui";
 
 /**
  * A folded action ("Reverse payment", "Add penalty" …): tap the title to open it, fill the fields, submit.

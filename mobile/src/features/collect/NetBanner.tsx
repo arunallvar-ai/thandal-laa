@@ -5,8 +5,8 @@ import NetInfo from "@react-native-community/netinfo";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
-import { usePending } from "@/lib/offline";
-import { T } from "./ui";
+import { usePending } from "@/features/collect/offline";
+import { T } from "@/components/ui";
 
 export function useOnline(): boolean {
   const [online, setOnline] = useState(true);

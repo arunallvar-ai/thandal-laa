@@ -2,8 +2,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
-import { supabase } from "./supabase";
-import { errorCode } from "./format";
+import { supabase } from "@/lib/supabase";
+import { errorCode } from "@/lib/format";
 
 /**
  * Offline-safe collection entry.

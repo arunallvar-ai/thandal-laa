@@ -3,7 +3,7 @@ import { Redirect, Stack } from "expo-router";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
-import { useAutoFlush } from "@/lib/offline";
+import { useAutoFlush } from "@/features/collect/offline";
 
 export default function AgencyLayout() {
   const { active, auth } = useSession();

@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { supabase } from "./supabase";
-import { cleanSearch, todayIst } from "./format";
+import { supabase } from "@/lib/supabase";
+import { cleanSearch, todayIst } from "@/lib/format";
 
 export interface CollectTarget {
   loanId: string;

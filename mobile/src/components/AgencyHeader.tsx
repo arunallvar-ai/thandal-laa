@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
-import { BrandMark } from "./BrandMark";
-import { T } from "./ui";
+import { BrandMark } from "@/components/BrandMark";
+import { T } from "@/components/ui";
 
 export function HeaderTitle() {
   const { active } = useSession();

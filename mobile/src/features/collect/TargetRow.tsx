@@ -1,10 +1,10 @@
 import { View } from "react-native";
 import { router } from "expo-router";
-import type { CollectTarget } from "@/lib/queries";
-import { targetParams } from "@/lib/queries";
+import type { CollectTarget } from "@/features/collect/queries";
+import { targetParams } from "@/features/collect/queries";
 import { formatDate, shortRupees } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { Badge, Row, T } from "./ui";
+import { Badge, Row, T } from "@/components/ui";
 
 /** One borrower/loan to collect from. Tap opens the collect screen with everything pre-filled. */
 export function TargetRow({ item, first }: { item: CollectTarget; first?: boolean }) {
@@ -12,6 +12,7 @@ export function TargetRow({ item, first }: { item: CollectTarget; first?: boolea
   return (
     <Row
       first={first}
+      highlight={item.isOverdue ? "danger" : undefined}
       title={item.borrowerName}
       subtitle={`${item.loanNumber} · ${item.borrowerMobile.replace(/^\+91/, "")}${item.nextDueDate ? ` · ${formatDate(item.nextDueDate)}` : ""}`}
       right={

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
-import { Chips } from "./ui";
+import { Chips } from "@/components/ui";
 
 /** Admin picks the agent responsible (or none). */
 export function AgentPicker({ org, value, onChange, label }: { org: string; value: string; onChange: (v: string) => void; label?: string }) {

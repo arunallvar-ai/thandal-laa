@@ -44,7 +44,7 @@ export function Screen({
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ padding: padded ? 16 : 0, paddingBottom: 32 + insets.bottom, gap: 14 }}
+      contentContainerStyle={{ padding: padded ? 14 : 0, paddingBottom: 28 + insets.bottom, gap: 12 }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode={keyboard ? "interactive" : "on-drag"}
       refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={c.brand} colors={[c.brand]} /> : undefined}
@@ -228,6 +228,7 @@ export function Row({
   onPress,
   icon,
   first,
+  highlight,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -235,10 +236,13 @@ export function Row({
   onPress?: () => void;
   icon?: IconName;
   first?: boolean;
+  /** Tints the row (e.g. overdue loans) with a coloured bar on the left. */
+  highlight?: "danger" | "warn";
 }) {
   const { c } = useTheme();
+  const hl = highlight ? { backgroundColor: highlight === "danger" ? c.dangerBg : c.warnBg, borderLeftWidth: 4, borderLeftColor: highlight === "danger" ? c.danger : c.warn } : null;
   const body = (
-    <View style={[styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
+    <View style={[styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }, hl]}>
       {icon ? (
         <View style={[styles.rowIcon, { backgroundColor: c.soft }]}>
           <Ionicons name={icon} size={20} color={c.brand} />
@@ -286,8 +290,8 @@ export function List({ children }: { children: ReactNode }) {
 export function Empty({ text, icon = "file-tray-outline" }: { text: string; icon?: IconName }) {
   const { c } = useTheme();
   return (
-    <View style={{ alignItems: "center", paddingVertical: 28, gap: 8 }}>
-      <Ionicons name={icon} size={34} color={c.muted} />
+    <View style={{ alignItems: "center", paddingVertical: 14, gap: 6 }}>
+      <Ionicons name={icon} size={26} color={c.muted} />
       <T tone="muted" style={{ textAlign: "center" }}>
         {text}
       </T>
@@ -365,9 +369,9 @@ const styles = StyleSheet.create({
   small: { fontSize: 13, lineHeight: 18 },
   label: { fontSize: 14, fontWeight: "600" },
   big: { fontSize: 20, fontWeight: "700" },
-  money: { fontSize: 22, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 16 },
-  btn: { minHeight: 50, borderRadius: 14, paddingHorizontal: 18, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  money: { fontSize: 21, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 14 },
+  btn: { minHeight: 48, borderRadius: 12, paddingHorizontal: 18, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   btnBig: { minHeight: 58 },
   btnText: { fontSize: 16, fontWeight: "700" },
   input: { minHeight: 50, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 16 },
@@ -376,9 +380,9 @@ const styles = StyleSheet.create({
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, justifyContent: "center" },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, alignSelf: "flex-start" },
   msg: { padding: 12, borderRadius: 12 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, minHeight: 60 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11, minHeight: 56 },
   rowIcon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, overflow: "hidden" },
+  list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: "hidden" },
   kv: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingVertical: 10 },
   seg: { flexDirection: "row", padding: 3, borderRadius: 12, gap: 2 },
   segBtn: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
