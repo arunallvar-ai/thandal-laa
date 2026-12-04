@@ -72,6 +72,9 @@ export async function updateSettingsAction(_p: ActionState, fd: FormData): Promi
   const grace = Number(str(fd, "overdue_grace_days") || "0");
   if (!Number.isInteger(grace) || grace < 0 || grace > 365) return failKey("invalid_value");
   settings.overdue_grace_days = grace;
+  const prefix = str(fd, "loan_number_prefix").toUpperCase();
+  if (prefix && !/^[A-Z0-9]{1,6}$/.test(prefix)) return failKey("invalid_value");
+  settings.loan_number_prefix = prefix;
   settings.agent_can_register_borrowers = fd.get("agent_can_register_borrowers") === "on";
   settings.agent_can_add_penalties = fd.get("agent_can_add_penalties") === "on";
 
@@ -186,11 +189,15 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
   if (!c) return failKey("forbidden");
   const borrower = str(fd, "borrower");
   if (!UUID_RE.test(borrower)) return failKey("borrower_not_found");
+  const loanType = str(fd, "loan_type") || "standard";
+  if (!["standard", "upfront_interest", "interest_only"].includes(loanType)) return failKey("invalid_loan_type");
+  // Empty loan number: the database assigns the agency's next number (e.g. SM-0007).
   const loanNumber = str(fd, "loan_number");
-  if (loanNumber.length < 1 || loanNumber.length > 40) return failKey("invalid_value");
+  if (loanNumber.length > 40) return failKey("invalid_value");
   const principal = parseRupeesToPaise(str(fd, "principal"));
   if (principal === null || principal <= 0) return failKey("invalid_amount");
-  const frequency = str(fd, "frequency");
+  // Monthly-interest loans are always repaid monthly.
+  const frequency = loanType === "interest_only" ? "monthly" : str(fd, "frequency");
   if (!(FREQUENCIES as readonly string[]).includes(frequency)) return failKey("invalid_value");
   const count = Number(str(fd, "installment_count"));
   if (!Number.isInteger(count) || count < 1 || count > 1000) return failKey("invalid_installments");
@@ -201,7 +208,8 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
   const rateText = str(fd, "interest_rate_percent");
   const rate = rateText === "" ? null : Number(rateText);
   if (rate !== null && (!Number.isFinite(rate) || rate < 0 || rate > 1000)) return failKey("invalid_rate");
-  const fixedText = str(fd, "fixed_total");
+  if (loanType !== "standard" && rate === null) return failKey("invalid_rate");
+  const fixedText = loanType === "standard" ? str(fd, "fixed_total") : "";
   const fixed = fixedText === "" ? null : parseRupeesToPaise(fixedText);
   if (fixedText !== "" && fixed === null) return failKey("invalid_amount");
   const agent = strOrNull(fd, "assigned_agent_id");
@@ -210,7 +218,7 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
   const { data, error } = await c.supabase.rpc("create_loan", {
     p_org: c.org,
     p_borrower: borrower,
-    p_loan_number: loanNumber,
+    p_loan_number: loanNumber || null,
     p_principal_paise: principal,
     p_frequency: frequency,
     p_installment_count: count,
@@ -219,6 +227,7 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
     p_interest_rate_percent: rate,
     p_fixed_total_paise: fixed,
     p_assigned_agent_id: agent,
+    p_loan_type: loanType,
   });
   if (error) return fail(error);
   refresh();

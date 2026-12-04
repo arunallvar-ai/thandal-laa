@@ -36,3 +36,11 @@
 - Reads by the platform admin are not written to `audit_logs` (Postgres cannot log SELECTs through RLS). Open item if access logging is required.
 - No API can grant the role. Grant with SQL only: `insert into public.platform_admins (user_id, note) select id, 'super admin' from auth.users where email = '<email>';`
 - The account is a normal Supabase Auth user (e-mail + a strong password chosen by the owner). Weak shared passwords are not acceptable for this role.
+
+## Loan types and loan numbers (migration 0010)
+
+| ID | Decision |
+|---|---|
+| D-11 | Each loan has a type chosen by the Admin: **standard** (agency's approved method), **upfront_interest** (interest = principal x rate% kept when the loan is given; borrower receives principal - interest; instalments repay principal only) and **interest_only** (monthly only; each month principal x rate% interest; full principal with the last instalment; payments always go penalty -> interest -> principal). Early principal repayment of an interest-only loan (foreclosure without the remaining months' interest) is **not built yet**. |
+| D-12 | Loan numbers are optional. Empty -> the database assigns `<prefix>-0001`, `<prefix>-0002` ... per agency. Prefix = `organization_settings.loan_number_prefix` if set, else the initials of the agency name (max 3 Latin letters), else `L`. |
+

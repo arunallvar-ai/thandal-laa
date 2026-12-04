@@ -112,6 +112,16 @@ export default function LoanDetail() {
           </T>
           <T tone="muted">· {String(o.borrower_mobile).replace(/^\+91/, "")}</T>
         </Pressable>
+        {loan && loan.loan_type && loan.loan_type !== "standard" ? (
+          <View style={{ gap: 4 }}>
+            <Badge text={t(`ltype.${String(loan.loan_type)}` as Key)} />
+            {loan.loan_type === "upfront_interest" ? (
+              <T variant="small">
+                {t("loans.upfront_taken")}: {formatPaise(Number(loan.upfront_interest_paise))} · {t("loans.cash_given")}: {formatPaise(Number(loan.net_disbursed_paise))}
+              </T>
+            ) : null}
+          </View>
+        ) : null}
         {loan ? (
           <T variant="small" tone="muted">
             {t(`freq.${String(loan.frequency)}` as Key)} · {String(loan.installment_count)} × · {t("loans.rate")}: {String(loan.interest_rate_percent ?? "—")}% · {t("loans.disbursed_on")}: {formatDate(String(loan.disbursed_on))}

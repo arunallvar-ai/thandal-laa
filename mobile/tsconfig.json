@@ -3,10 +3,26 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@/*": ["./src/*"],
-      "@shared/*": ["../src/lib/*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@shared/*": [
+        "../src/lib/*"
+      ]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "../src/lib/money.ts", "../src/lib/dates.ts", "../src/lib/errors.ts", "../src/lib/i18n/en.ts", "../src/lib/i18n/ta.ts", "../src/lib/i18n/translate.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../src/lib/money.ts",
+    "../src/lib/dates.ts",
+    "../src/lib/errors.ts",
+    "../src/lib/i18n/en.ts",
+    "../src/lib/i18n/ta.ts",
+    "../src/lib/i18n/translate.ts",
+    "../src/lib/loanPreview.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

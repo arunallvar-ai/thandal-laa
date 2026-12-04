@@ -71,6 +71,14 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
         <Stat label={t("loans.penalty_due")} value={o.penalty_outstanding_paise} money />
         <Stat label={t("loans.advance_credit")} value={o.advance_balance_paise} money />
       </div>
+      {loan && loan.loan_type && loan.loan_type !== "standard" ? (
+        <p>
+          <Badge>{t(`ltype.${loan.loan_type}` as never)}</Badge>{" "}
+          {loan.loan_type === "upfront_interest"
+            ? `${t("loans.upfront_taken")}: ${formatPaise(loan.upfront_interest_paise)} · ${t("loans.cash_given")}: ${formatPaise(loan.net_disbursed_paise)}`
+            : null}
+        </p>
+      ) : null}
       {loan ? (
         <p className="muted">
           {t(`freq.${loan.frequency}` as never)} · {loan.installment_count} × · {t("loans.rate")}: {String(loan.interest_rate_percent)}% · {t(`method.${loan.interest_method}` as never)} / {t(`basis.${loan.rate_basis}` as never)} ·{" "}

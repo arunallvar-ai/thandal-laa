@@ -120,6 +120,10 @@ export default async function SettingsPage() {
             {t("settings.grace_days")}
             <input name="overdue_grace_days" type="number" min={0} max={365} defaultValue={(s?.overdue_grace_days as number) ?? 0} />
           </label>
+          <label>
+            {t("settings.loan_prefix")}
+            <input name="loan_number_prefix" maxLength={6} pattern="[A-Za-z0-9]{0,6}" defaultValue={(s?.loan_number_prefix as string) ?? ""} placeholder="SM" />
+          </label>
           <label className="check">
             <input type="checkbox" name="agent_can_register_borrowers" defaultChecked={Boolean(s?.agent_can_register_borrowers)} />
             <span>{t("settings.agent_register")}</span>

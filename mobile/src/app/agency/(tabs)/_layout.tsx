@@ -29,15 +29,24 @@ export default function AgencyTabs() {
       <Tabs.Screen
         name="index"
         options={{
-          title: t("nav.home"),
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "home" : "home-outline"} size={24} color={color as string} />,
+          title: t("nav.collect"),
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "cash" : "cash-outline"} size={24} color={color as string} />,
           tabBarBadge: pending > 0 ? pending : undefined,
+        }}
+      />
+      <Tabs.Screen
+        name="dashboard"
+        options={{
+          title: t("nav.dashboard"),
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "stats-chart" : "stats-chart-outline"} size={24} color={color as string} />,
         }}
       />
       <Tabs.Screen
         name="loans"
         options={{
-          title: isAdmin ? t("nav.loans") : t("m.due_list"),
+          title: t("nav.loans"),
+          // Agents collect from the Collect tab; their full loan list is under More.
+          href: isAdmin ? undefined : null,
           tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? "document-text" : "document-text-outline"} size={24} color={color as string} />,
         }}
       />

@@ -12,7 +12,8 @@ export default function More() {
   return (
     <Screen>
       <List>
-        <Row first icon="wallet-outline" title={t("nav.settlements")} onPress={() => router.push("/agency/settlements")} />
+        {!isAdmin ? <Row first icon="document-text-outline" title={t("nav.loans")} onPress={() => router.push("/agency/loans")} /> : null}
+        <Row first={isAdmin} icon="wallet-outline" title={t("nav.settlements")} onPress={() => router.push("/agency/settlements")} />
         <Row icon="receipt-outline" title={t("nav.collections")} onPress={() => router.push("/agency/collections")} />
         <Row icon="alert-circle-outline" title={t("nav.penalties")} onPress={() => router.push("/agency/penalties")} />
         <Row icon="cloud-upload-outline" title={t("m.pending_title")} right={pending ? <Badge text={String(pending)} tone="warn" /> : undefined} onPress={() => router.push("/agency/pending")} />

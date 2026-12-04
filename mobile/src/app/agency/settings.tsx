@@ -34,6 +34,7 @@ export default function Settings() {
   const [order, setOrder] = useState<string[]>([]);
   const [advance, setAdvance] = useState("");
   const [grace, setGrace] = useState("0");
+  const [prefix, setPrefix] = useState("");
   const [agentRegister, setAgentRegister] = useState(false);
   const [agentPenalty, setAgentPenalty] = useState(false);
   const [status, setStatus] = useState("pending");
@@ -54,6 +55,7 @@ export default function Settings() {
     setOrder(Array.isArray(s.allocation_order) ? (s.allocation_order as string[]) : []);
     setAdvance(String(s.advance_policy ?? ""));
     setGrace(String(s.overdue_grace_days ?? 0));
+    setPrefix(String(s.loan_number_prefix ?? ""));
     setAgentRegister(Boolean(s.agent_can_register_borrowers));
     setAgentPenalty(Boolean(s.agent_can_add_penalties));
     setStatus(String(s.financial_rules_status ?? "pending"));
@@ -77,8 +79,18 @@ export default function Settings() {
       p_language: lang,
       p_logo_path: logo,
     });
+    if (error) {
+      setBusy(null);
+      return fail("agency", error);
+    }
+    const px = prefix.trim().toUpperCase();
+    if (px && !/^[A-Z0-9]{1,6}$/.test(px)) {
+      setBusy(null);
+      return fail("agency", "invalid_value");
+    }
+    const r2 = await supabase.rpc("update_org_settings", { p_org: org, p_settings: { loan_number_prefix: px }, p_reason: null });
     setBusy(null);
-    if (error) return fail("agency", error);
+    if (r2.error) return fail("agency", r2.error);
     setMsg({ where: "agency", ok: true, text: t("common.saved") });
     reloadSession();
   }
@@ -125,6 +137,7 @@ export default function Settings() {
             ["ta", "தமிழ்"],
           ]}
         />
+        <Field label={t("settings.loan_prefix")} value={prefix} onChangeText={(v) => setPrefix(v.toUpperCase())} autoCapitalize="characters" maxLength={6} placeholder="SM" />
         <PhotoField label={t("settings.logo")} bucket="agency-logos" folder={org} onPath={setLogo} />
         {msg?.where === "agency" ? <Msg text={msg.text} tone={msg.ok ? "ok" : "danger"} /> : null}
         {!readOnly ? <Button title={t("common.save")} onPress={saveAgency} busy={busy === "agency"} /> : null}
