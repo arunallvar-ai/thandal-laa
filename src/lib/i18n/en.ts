@@ -447,8 +447,8 @@ export const en = {
   "del.payment": "Delete payment",
   "del.settlement": "Delete settlement",
   "del.member": "Remove from agency",
-  "del.loan_hint": "Only a loan with no payments and no penalties can be deleted (entered by mistake). For other loans use Change loan status.",
-  "del.borrower_hint": "Only when the borrower has no active loan. The record is hidden and kept in the audit log.",
+  "del.loan_hint": "Deletes the loan and reverses all its payments, so it disappears from every total. Kept in the audit log. Not allowed if a payment is already in a settlement.",
+  "del.borrower_hint": "Deletes the borrower with all their loans and reverses all their payments, so they disappear from every total. Kept in the audit log. Not allowed if a payment is already in a settlement.",
   "del.payment_hint": "The payment is reversed: the balance comes back and the history keeps a record.",
   "del.settlement_hint": "Only while waiting for review. Its payments become 'not yet handed over' again.",
   "del.member_hint": "Their active loans and borrowers become unassigned. Not allowed while they hold money not yet handed over.",
@@ -463,4 +463,5 @@ export const en = {
   "err.borrower_has_active_loans": "This borrower has an active loan. Close or cancel it first.",
   "err.cannot_remove_self": "You cannot remove yourself.",
   "err.agent_has_unsettled": "This agent still holds collected money. Ask them to hand it over first.",
+  "err.payments_in_settlement": "Some payments are already in a settlement (handed over). Reject or delete that settlement first.",
 } as const;
