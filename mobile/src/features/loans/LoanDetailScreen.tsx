@@ -48,6 +48,7 @@ export default function LoanDetail() {
   const { t } = useI18n();
   const { c } = useTheme();
   const [showAll, setShowAll] = useState(false);
+  const [schedOpen, setSchedOpen] = useState(false);
 
   const { data, loading, refreshing, refresh, reload } = useData(async () => {
     const o = must(await supabase.from("loan_overview").select("*").eq("id", id).eq("organization_id", org).maybeSingle()) as Record<string, unknown> | null;
@@ -88,6 +89,11 @@ export default function LoanDetail() {
   const canCollect = !readOnly && isActive && (isAdmin || o.assigned_agent_id === userId);
   const canPenalty = !readOnly && isActive && (isAdmin || Boolean(settings?.agent_can_add_penalties));
   const today = todayIst();
+  const dueOf = (i: Inst) => Number(i.principal_due_paise) + Number(i.interest_due_paise);
+  const paidOf = (i: Inst) => Number(i.principal_paid_paise) + Number(i.interest_paid_paise);
+  const paidCount = inst.filter((i) => paidOf(i) >= dueOf(i)).length;
+  const next = inst.find((i) => paidOf(i) < dueOf(i));
+  const schedPct = inst.length ? paidCount / inst.length : 0;
   const visible = showAll ? inst : inst.filter((i, idx) => i.due_date >= today || idx >= inst.length - 3 || i.principal_paid_paise + i.interest_paid_paise < i.principal_due_paise + i.interest_due_paise).slice(0, 8);
 
   return (
@@ -130,7 +136,7 @@ export default function LoanDetail() {
       </Card>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        <Stat label={t("dash.outstanding")} value={shortRupees(o.outstanding_paise as number)} />
+        <Stat label={t("dash.outstanding")} value={shortRupees(o.outstanding_paise as number)} tone="gold" />
         <Stat label={t("loans.total_repayable")} value={shortRupees(o.total_repayable_paise as number)} />
         <Stat label={t("loans.principal")} value={shortRupees(o.principal_paise as number)} />
         <Stat label={t("loans.penalty_due")} value={shortRupees(o.penalty_outstanding_paise as number)} tone={Number(o.penalty_outstanding_paise) > 0 ? "danger" : undefined} />
@@ -151,24 +157,53 @@ export default function LoanDetail() {
         </>
       ) : null}
 
-      <T variant="h2">{t("loans.schedule")}</T>
-      <Card style={{ paddingVertical: 4 }}>
-        {visible.map((i, idx) => {
-          const due = Number(i.principal_due_paise) + Number(i.interest_due_paise);
-          const paid = Number(i.principal_paid_paise) + Number(i.interest_paid_paise);
-          const late = paid < due && i.due_date < today;
-          return (
-            <View key={i.seq} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 10, gap: 10, borderTopWidth: idx ? 0.5 : 0, borderTopColor: c.line }}>
-              <T tone="muted" style={{ width: 30 }}>
-                {i.seq}
-              </T>
-              <T style={{ flex: 1, color: late ? c.danger : c.text }}>{formatDate(i.due_date)}</T>
-              <T style={{ fontWeight: "600" }}>{shortRupees(due)}</T>
-              {paid >= due ? <Ionicons name="checkmark-circle" size={20} color={c.ok} /> : paid > 0 ? <Ionicons name="ellipse-outline" size={20} color={c.warn} /> : <View style={{ width: 20 }} />}
+      <Card style={{ gap: 12 }}>
+        <Pressable
+          onPress={() => {
+            tap();
+            setSchedOpen((v) => !v);
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: schedOpen }}
+          style={{ gap: 10 }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.goldSoft, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="calendar-outline" size={20} color={c.gold} />
             </View>
-          );
-        })}
-        {inst.length > visible.length || showAll ? <Button title={showAll ? t("m.show_less") : t("m.show_all", { n: inst.length })} variant="ghost" onPress={() => setShowAll(!showAll)} /> : null}
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="h2">{t("loans.schedule")}</T>
+              <T variant="small" tone="muted">
+                {t("loans.schedule_summary", { paid: paidCount, total: inst.length })}
+                {next ? ` · ${t("loans.schedule_next", { amount: shortRupees(dueOf(next) - paidOf(next)), date: formatDate(next.due_date) })}` : ""}
+              </T>
+            </View>
+            <Ionicons name={schedOpen ? "chevron-up" : "chevron-down"} size={22} color={c.muted} />
+          </View>
+          <View style={{ height: 6, borderRadius: 999, backgroundColor: c.soft, overflow: "hidden" }}>
+            <View style={{ width: `${Math.round(schedPct * 100)}%`, height: "100%", backgroundColor: c.gold, borderRadius: 999 }} />
+          </View>
+        </Pressable>
+        {schedOpen ? (
+          <View>
+            {visible.map((i) => {
+              const due = dueOf(i);
+              const paid = paidOf(i);
+              const late = paid < due && i.due_date < today;
+              return (
+                <View key={i.seq} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 10, gap: 10, borderTopWidth: 0.5, borderTopColor: c.line }}>
+                  <T tone="muted" style={{ width: 30 }}>
+                    {i.seq}
+                  </T>
+                  <T style={{ flex: 1, color: late ? c.danger : c.text }}>{formatDate(i.due_date)}</T>
+                  <T style={{ fontWeight: "600" }}>{shortRupees(due)}</T>
+                  {paid >= due ? <Ionicons name="checkmark-circle" size={20} color={c.ok} /> : paid > 0 ? <Ionicons name="ellipse-outline" size={20} color={c.warn} /> : <View style={{ width: 20 }} />}
+                </View>
+              );
+            })}
+            {inst.length > visible.length || showAll ? <Button title={showAll ? t("m.show_less") : t("m.show_all", { n: inst.length })} variant="ghost" onPress={() => setShowAll(!showAll)} /> : null}
+          </View>
+        ) : null}
       </Card>
 
       <T variant="h2">{t("nav.collections")}</T>

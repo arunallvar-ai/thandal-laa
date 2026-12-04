@@ -140,6 +140,13 @@ export const ta: Record<keyof typeof en, string> = {
   "loans.change_status": "கடன் நிலையை மாற்று",
   "loans.authorize_balance": "நிலுவை இருக்கும்போதும் கடனை முடிக்க / தள்ளுபடி செய்ய நான் அனுமதிக்கிறேன்",
   "loans.rules_in_force": "நடைமுறையில் உள்ள விதிகள்",
+  "loans.rules_this_loan": "இந்தக் கடனுக்கான வட்டி & செலுத்தும் வரிசை",
+  "loans.rules_this_loan_hint": "உங்கள் நிறுவன நிதி விதிகளிலிருந்து தொடங்கும். இங்கு மாற்றினால் இந்தக் கடனுக்கு மட்டும்.",
+  "loans.pay_order": "செலுத்தும் வரிசை (முதல் → கடைசி)",
+  "loans.schedule_summary": "{total} இல் {paid} செலுத்தப்பட்டது",
+  "loans.schedule_next": "அடுத்து {amount} — {date}",
+  "loans.schedule_show": "அட்டவணையைக் காட்டு",
+  "loans.schedule_hide": "அட்டவணையை மறை",
 
   "collect.title": "வசூலைப் பதிவு செய்",
   "collect.amount": "பெற்ற தொகை (₹)",

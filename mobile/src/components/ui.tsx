@@ -45,7 +45,7 @@ export function Screen({
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ padding: padded ? 16 : 0, paddingBottom: 110 + insets.bottom, gap: 12 }}
+      contentContainerStyle={{ padding: padded ? 18 : 0, paddingBottom: 110 + insets.bottom, gap: 14 }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode={keyboard ? "interactive" : "on-drag"}
       refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={c.brand} colors={[c.brand]} /> : undefined}
@@ -63,13 +63,14 @@ export function T({
   numberOfLines,
 }: {
   children: ReactNode;
-  variant?: "title" | "h2" | "body" | "small" | "label" | "big" | "money";
-  tone?: "muted" | "danger" | "ok" | "warn" | "brand" | "link" | "onBrand";
+  variant?: "title" | "h2" | "body" | "small" | "label" | "big" | "money" | "caps";
+  tone?: "muted" | "danger" | "ok" | "warn" | "brand" | "link" | "onBrand" | "gold";
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
 }) {
   const { c } = useTheme();
-  const color = tone ? { muted: c.muted, danger: c.danger, ok: c.ok, warn: c.warn, brand: c.brand, link: c.link, onBrand: c.onBrand }[tone] : c.text;
+  const base = variant === "title" || variant === "h2" || variant === "big" ? c.heading : c.text;
+  const color = tone ? { muted: c.muted, danger: c.danger, ok: c.ok, warn: c.warn, brand: c.brand, link: c.link, onBrand: c.onBrand, gold: c.gold }[tone] : base;
   return (
     <Text style={[styles[variant], { color }, style]} numberOfLines={numberOfLines}>
       {children}
@@ -216,10 +217,10 @@ export function Hero({ children, style }: { children: ReactNode; style?: StylePr
   );
 }
 
-export function Stat({ label, value, tone, style }: { label: string; value: string; tone?: "danger" | "ok"; style?: StyleProp<ViewStyle> }) {
+export function Stat({ label, value, tone, style }: { label: string; value: string; tone?: "danger" | "ok" | "gold"; style?: StyleProp<ViewStyle> }) {
   return (
-    <Card style={[{ flex: 1, minWidth: 140, gap: 2 }, style]}>
-      <T variant="small" tone="muted">
+    <Card style={[{ flex: 1, minWidth: 140, gap: 4 }, style]}>
+      <T variant="caps" tone="muted">
         {label}
       </T>
       <T variant="money" tone={tone}>
@@ -397,16 +398,17 @@ export function Segmented<V extends string>({ value, options, onChange }: { valu
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: "800", letterSpacing: -0.3 },
-  h2: { fontSize: 17, fontWeight: "700", letterSpacing: -0.2 },
-  body: { fontSize: 16, lineHeight: 22 },
-  small: { fontSize: 13, lineHeight: 18 },
-  label: { fontSize: 14, fontWeight: "600" },
-  big: { fontSize: 20, fontWeight: "700" },
-  money: { fontSize: 22, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: -0.3 },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, padding: 16 },
-  shadow: { shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  hero: { borderRadius: 22, padding: 18, gap: 10 },
+  title: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
+  h2: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3 },
+  body: { fontSize: 16, lineHeight: 23 },
+  small: { fontSize: 13, lineHeight: 19 },
+  label: { fontSize: 14, fontWeight: "600", letterSpacing: 0.1 },
+  caps: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase" },
+  big: { fontSize: 22, fontWeight: "800", letterSpacing: -0.4 },
+  money: { fontSize: 22, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: -0.4 },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 18 },
+  shadow: { shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
+  hero: { borderRadius: 24, padding: 20, gap: 10 },
   btn: { minHeight: 50, borderRadius: 14, paddingHorizontal: 18, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   btnBig: { minHeight: 58 },
   btnText: { fontSize: 16, fontWeight: "700" },

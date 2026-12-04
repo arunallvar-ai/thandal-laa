@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/lib/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAgency } from "@/lib/session";
 import { useI18n, type Key } from "@/lib/i18n";
@@ -12,6 +15,12 @@ import { addPeriods, previewLoan, type LoanType } from "@shared/loanPreview";
 
 type Freq = "daily" | "weekly" | "monthly";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const METHODS = ["flat", "monthly_flat", "reducing_balance", "fixed_total"];
+const BASES = ["per_term", "per_month", "per_year"];
+// Common payment orders (first applied → last).
+const ORDERS = ["penalty,interest,principal", "interest,principal,penalty", "interest,penalty,principal", "principal,interest,penalty"];
+/** Rate bases each interest method accepts (same checks as the database). */
+const basesFor = (m: string) => (m === "monthly_flat" ? ["per_month"] : m === "reducing_balance" ? ["per_month", "per_year"] : m === "fixed_total" ? [] : BASES);
 
 const plus = (date: string, f: Freq) => addPeriods(date, f, 1);
 
@@ -19,10 +28,11 @@ export default function NewLoan() {
   const params = useLocalSearchParams<{ borrower?: string }>();
   const { org } = useAgency();
   const { t, tErr } = useI18n();
+  const { c } = useTheme();
 
   const { data: settings } = useData(async () => {
-    const { data } = await supabase.from("organization_settings").select("financial_rules_status, interest_method, rate_basis").eq("organization_id", org).maybeSingle();
-    return data as { financial_rules_status: string; interest_method: string | null; rate_basis: string | null } | null;
+    const { data } = await supabase.from("organization_settings").select("financial_rules_status, interest_method, rate_basis, allocation_order").eq("organization_id", org).maybeSingle();
+    return data as { financial_rules_status: string; interest_method: string | null; rate_basis: string | null; allocation_order: string[] | null } | null;
   }, [org]);
 
   const [borrower, setBorrower] = useState<{ id: string; full_name: string; mobile: string } | null>(null);
@@ -74,7 +84,17 @@ export default function NewLoan() {
     if (!firstTouched && DATE_RE.test(disbursed)) setFirst(plus(disbursed, effFreq));
   }, [effFreq, disbursed, firstTouched]);
 
-  const method = settings?.interest_method ?? "flat";
+  // Per-loan rules: start from the agency's financial rules, Admin may change them for this loan only.
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [pickMethod, setPickMethod] = useState<string | null>(null);
+  const [pickBasis, setPickBasis] = useState<string | null>(null);
+  const [pickOrder, setPickOrder] = useState<string | null>(null);
+  const method = pickMethod ?? settings?.interest_method ?? "flat";
+  const okBases = basesFor(method);
+  const wantBasis = pickBasis ?? settings?.rate_basis ?? "per_term";
+  const basis = okBases.length === 0 || okBases.includes(wantBasis) ? wantBasis : okBases[0];
+  const order = pickOrder ?? (settings?.allocation_order ?? ["penalty", "interest", "principal"]).join(",");
+  const orderLabel = (o: string) => o.split(",").map((x) => t(`alloc.${x}` as Key)).join(" → ");
   const approved = settings?.financial_rules_status === "approved";
   const isFixed = loanType === "standard" && method === "fixed_total";
   const pp = parseRupeesToPaise(principal);
@@ -89,7 +109,7 @@ export default function NewLoan() {
     frequency: effFreq,
     firstDue: first,
     method,
-    basis: settings?.rate_basis,
+    basis,
     fixedTotalPaise: fp,
   });
 
@@ -116,6 +136,9 @@ export default function NewLoan() {
       p_fixed_total_paise: isFixed ? fp : null,
       p_assigned_agent_id: agent || null,
       p_loan_type: loanType,
+      p_interest_method: loanType === "standard" ? method : null,
+      p_rate_basis: loanType === "standard" && okBases.length ? basis : null,
+      p_allocation_order: loanType === "interest_only" ? null : order.split(","),
     });
     setBusy(false);
     if (error) return setErr(/fetch|network/i.test(error.message) ? t("m.no_internet") : tErr(errorCode(error)));
@@ -158,10 +181,35 @@ export default function NewLoan() {
         <T variant="small" tone="muted">
           {t(`ltype.${loanType}_hint` as Key)}
         </T>
-        {loanType === "standard" && settings && approved ? (
-          <T variant="small" tone="muted">
-            {t("loans.rules_in_force")}: {t(`method.${method}` as Key)} / {t(`basis.${settings.rate_basis ?? "per_term"}` as Key)}
-          </T>
+        {loanType !== "interest_only" && settings ? (
+          <View style={{ gap: 12 }}>
+            <Pressable onPress={() => setRulesOpen((o) => !o)} style={{ flexDirection: "row", alignItems: "center", gap: 8 }} accessibilityRole="button">
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="label">{t("loans.rules_this_loan")}</T>
+                <T variant="small" tone="muted">
+                  {loanType === "standard" ? `${t(`method.${method}` as Key)}${okBases.length ? ` · ${t(`basis.${basis}` as Key)}` : ""} · ` : ""}
+                  {orderLabel(order)}
+                </T>
+              </View>
+              <Ionicons name={rulesOpen ? "chevron-up" : "chevron-down"} size={20} color={c.muted} />
+            </Pressable>
+            {rulesOpen ? (
+              <>
+                {loanType === "standard" ? (
+                  <>
+                    <Chips label={t("settings.interest_method")} value={method} onChange={setPickMethod} options={METHODS.map((m) => [m, t(`method.${m}` as Key)] as [string, string])} />
+                    {okBases.length > 1 ? (
+                      <Chips label={t("settings.rate_basis")} value={basis} onChange={setPickBasis} options={okBases.map((b) => [b, t(`basis.${b}` as Key)] as [string, string])} />
+                    ) : null}
+                  </>
+                ) : null}
+                <Chips label={t("loans.pay_order")} value={order} onChange={setPickOrder} options={ORDERS.map((o) => [o, orderLabel(o)] as [string, string])} />
+                <T variant="small" tone="muted">
+                  {t("loans.rules_this_loan_hint")}
+                </T>
+              </>
+            ) : null}
+          </View>
         ) : null}
       </Card>
 

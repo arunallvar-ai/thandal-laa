@@ -137,6 +137,13 @@ export const en = {
   "loans.change_status": "Change loan status",
   "loans.authorize_balance": "I authorise closing or writing off with a balance outstanding",
   "loans.rules_in_force": "Rules in force",
+  "loans.rules_this_loan": "Interest & payment order for this loan",
+  "loans.rules_this_loan_hint": "Starts from your agency's financial rules. A change here applies to this loan only.",
+  "loans.pay_order": "Payment order (first applied → last)",
+  "loans.schedule_summary": "{paid} of {total} paid",
+  "loans.schedule_next": "Next {amount} on {date}",
+  "loans.schedule_show": "Show schedule",
+  "loans.schedule_hide": "Hide schedule",
 
   "collect.title": "Record collection",
   "collect.amount": "Amount received (₹)",

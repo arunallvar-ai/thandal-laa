@@ -44,3 +44,9 @@
 | D-11 | Each loan has a type chosen by the Admin: **standard** (agency's approved method), **upfront_interest** (interest = principal x rate% kept when the loan is given; borrower receives principal - interest; instalments repay principal only) and **interest_only** (monthly only; each month principal x rate% interest; full principal with the last instalment; payments always go penalty -> interest -> principal). Early principal repayment of an interest-only loan (foreclosure without the remaining months' interest) is **not built yet**. |
 | D-12 | Loan numbers are optional. Empty -> the database assigns `<prefix>-0001`, `<prefix>-0002` ... per agency. Prefix = `organization_settings.loan_number_prefix` if set, else the initials of the agency name (max 3 Latin letters), else `L`. |
 | D-13 | **Full delete** (owner's decision, migration 0013): deleting a borrower or loan reverses every payment on it (compensating entries, audit kept) and hides it, so it leaves every total and the agent hand-over. Refused only while a payment is inside a settlement. Settlements can be deleted while pending; team members can be removed when they hold no un-handed-over cash. |
+
+## D-14 Per-loan interest rules (0014)
+The agency's financial rules are the default for every new loan. When creating a loan the Admin may choose a different
+interest method, rate basis (Standard loans) and payment order (Standard and Interest-at-start loans) for that loan only.
+Monthly-interest loans always use penalty → interest → principal. The database validates every choice; the choice is
+stored on the loan and in the audit log, and existing loans never change.
