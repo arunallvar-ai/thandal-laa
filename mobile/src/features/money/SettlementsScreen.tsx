@@ -150,7 +150,7 @@ export default function Settlements() {
                 );
               })}
               <KV first label={t("settlements.selected_total")} value={<T variant="money">{formatPaise(total)}</T>} />
-              <Field label={t("settlements.amount")} value={amount ?? paiseToInput(total)} onChangeText={setAmount} keyboardType="decimal-pad" big />
+              <Field label={t("settlements.amount")} value={amount ?? paiseToInput(total)} onChangeText={setAmount} keyboardType="number-pad" big />
               <Chips label={t("collect.method")} value={method} onChange={setMethod} options={METHODS.map((m) => [m, t(`method.${m}` as Key)])} />
               <Field label={t("settlements.remarks")} value={remarks} onChangeText={setRemarks} maxLength={300} />
               <PhotoField label={t("settlements.evidence")} bucket="settlement-evidence" folder={`${org}/${userId}`} onPath={setEvidence} />
@@ -222,7 +222,7 @@ export default function Settlements() {
                     onChange={setDecision}
                     options={(["accepted", "partially_accepted", "rejected", "under_review"] as const).map((d) => [d, t(`sstatus.${d}` as Key)])}
                   />
-                  {decision === "partially_accepted" ? <Field label={`${t("settlements.accepted_amount")} (₹)`} value={accepted} onChangeText={setAccepted} keyboardType="decimal-pad" /> : null}
+                  {decision === "partially_accepted" ? <Field label={`${t("settlements.accepted_amount")} (₹)`} value={accepted} onChangeText={setAccepted} keyboardType="number-pad" /> : null}
                   <Field label={t("common.reason")} value={reason} onChangeText={setReason} maxLength={200} />
                 </ActionCard>
               ) : null}

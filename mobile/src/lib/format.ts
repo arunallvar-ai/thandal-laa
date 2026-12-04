@@ -1,22 +1,18 @@
 import * as Crypto from "expo-crypto";
 // Shared with the website: integer-paise money, IST dates, error codes. No floating point money anywhere.
+import { formatPaise } from "@shared/money";
 export { formatPaise, parseRupeesToPaise, formatDate, formatDateTime } from "@shared/money";
 export { todayIst, cleanSearch } from "@shared/dates";
 export { errorCode } from "@shared/errors";
 
-/** Integer paise -> "500.00" for an editable amount field (empty when zero). */
+/** Integer paise -> "500" for an editable amount field (whole rupees; empty when zero). */
 export function paiseToInput(paise: number): string {
-  return paise > 0 ? `${Math.floor(paise / 100)}.${String(paise % 100).padStart(2, "0")}` : "";
+  return paise > 0 ? String(Math.round(paise / 100)) : "";
 }
 
-/** "₹500" without ".00" when there are no paise: easier to read on a phone. */
+/** Same as formatPaise (whole rupees, no decimals); kept as the short name used across the app. */
 export function shortRupees(paise: number | string | null | undefined): string {
-  const n = Number(paise ?? 0);
-  const whole = Math.trunc(Math.abs(n) / 100);
-  const frac = Math.abs(n) % 100;
-  const digits = String(whole);
-  const grouped = digits.length <= 3 ? digits : `${digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${digits.slice(-3)}`;
-  return `${n < 0 ? "-" : ""}₹${grouped}${frac ? `.${String(frac).padStart(2, "0")}` : ""}`;
+  return formatPaise(paise);
 }
 
 /** Random v4 UUID (idempotency keys). */

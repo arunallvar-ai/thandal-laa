@@ -79,7 +79,7 @@ export default async function NewLoanPage({ searchParams }: { searchParams: Prom
           </label>
           <label>
             {t("loans.principal")}
-            <input name="principal" inputMode="decimal" required />
+            <input name="principal" inputMode="numeric" required />
           </label>
           <label>
             {t("loans.frequency")}
@@ -108,7 +108,7 @@ export default async function NewLoanPage({ searchParams }: { searchParams: Prom
           {method === "fixed_total" ? (
             <label>
               {t("loans.fixed_total")} ({t("ltype.standard")})
-              <input name="fixed_total" inputMode="decimal" />
+              <input name="fixed_total" inputMode="numeric" />
             </label>
           ) : null}
           <label>

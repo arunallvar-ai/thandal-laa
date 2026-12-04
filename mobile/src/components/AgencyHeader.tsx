@@ -1,5 +1,5 @@
 import { Pressable, View } from "react-native";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
@@ -21,8 +21,11 @@ export function HeaderTitle() {
 
 export function HeaderRight() {
   const { c } = useTheme();
+  const path = usePathname();
+  // Account opens inside the current area so the tab bar stays visible.
+  const target = path.startsWith("/me") ? "/me/account" : "/agency/account";
   return (
-    <Pressable onPress={() => router.push("/account")} hitSlop={12} style={{ paddingHorizontal: 16 }} accessibilityLabel="Account">
+    <Pressable onPress={() => router.push(target)} hitSlop={12} style={{ paddingHorizontal: 16 }} accessibilityLabel="Account">
       <Ionicons name="person-circle-outline" size={30} color={c.text} />
     </Pressable>
   );

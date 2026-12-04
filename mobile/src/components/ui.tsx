@@ -15,6 +15,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/lib/theme";
@@ -44,7 +45,7 @@ export function Screen({
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ padding: padded ? 14 : 0, paddingBottom: 28 + insets.bottom, gap: 12 }}
+      contentContainerStyle={{ padding: padded ? 16 : 0, paddingBottom: 110 + insets.bottom, gap: 12 }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode={keyboard ? "interactive" : "on-drag"}
       refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={c.brand} colors={[c.brand]} /> : undefined}
@@ -77,8 +78,8 @@ export function T({
 }
 
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
-  const { c } = useTheme();
-  const base = [styles.card, { backgroundColor: c.card, borderColor: c.line }, style];
+  const { c, dark } = useTheme();
+  const base = [styles.card, { backgroundColor: c.card, borderColor: dark ? c.line : "transparent", shadowColor: c.shadow }, !dark && styles.shadow, style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
     <Pressable
@@ -113,8 +114,8 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const { c } = useTheme();
-  const bg = { primary: c.brand, secondary: c.soft, danger: c.danger, ghost: "transparent" }[variant];
-  const fg = { primary: c.onBrand, secondary: c.text, danger: "#fff", ghost: c.link }[variant];
+  const bg = { primary: c.brand, secondary: c.brandSoft, danger: c.danger, ghost: "transparent" }[variant];
+  const fg = { primary: c.onBrand, secondary: c.brand, danger: "#fff", ghost: c.link }[variant];
   const off = disabled || busy;
   return (
     <Pressable
@@ -185,6 +186,36 @@ export function Chips<V extends string>({ value, options, onChange, label }: { v
   );
 }
 
+/** Coloured circle with a person's initials (same colour every time for the same name). */
+export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+  const palette = ["#0f766e", "#7c3aed", "#db2777", "#ea580c", "#2563eb", "#059669", "#ca8a04", "#4f46e5"];
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const bg = palette[h % palette.length];
+  const initials = name
+    .replace(/\(.*?\)/g, "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("");
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg + "22", alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ color: bg, fontWeight: "800", fontSize: size * 0.38 }}>{initials || "?"}</Text>
+    </View>
+  );
+}
+
+/** Gradient summary card (today's money). */
+export function Hero({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { c } = useTheme();
+  return (
+    <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, style]}>
+      {children}
+    </LinearGradient>
+  );
+}
+
 export function Stat({ label, value, tone, style }: { label: string; value: string; tone?: "danger" | "ok"; style?: StyleProp<ViewStyle> }) {
   return (
     <Card style={[{ flex: 1, minWidth: 140, gap: 2 }, style]}>
@@ -229,7 +260,9 @@ export function Row({
   icon,
   first,
   highlight,
+  left,
 }: {
+  left?: ReactNode;
   title: ReactNode;
   subtitle?: ReactNode;
   right?: ReactNode;
@@ -243,8 +276,9 @@ export function Row({
   const hl = highlight ? { backgroundColor: highlight === "danger" ? c.dangerBg : c.warnBg, borderLeftWidth: 4, borderLeftColor: highlight === "danger" ? c.danger : c.warn } : null;
   const body = (
     <View style={[styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }, hl]}>
+      {left}
       {icon ? (
-        <View style={[styles.rowIcon, { backgroundColor: c.soft }]}>
+        <View style={[styles.rowIcon, { backgroundColor: c.brandSoft }]}>
           <Ionicons name={icon} size={20} color={c.brand} />
         </View>
       ) : null}
@@ -283,8 +317,8 @@ export function Row({
 }
 
 export function List({ children }: { children: ReactNode }) {
-  const { c } = useTheme();
-  return <View style={[styles.list, { backgroundColor: c.card, borderColor: c.line }]}>{children}</View>;
+  const { c, dark } = useTheme();
+  return <View style={[styles.list, { backgroundColor: c.card, borderColor: dark ? c.line : "transparent", shadowColor: c.shadow }, !dark && styles.shadow]}>{children}</View>;
 }
 
 export function Empty({ text, icon = "file-tray-outline" }: { text: string; icon?: IconName }) {
@@ -342,7 +376,7 @@ export function KV({ label, value, first }: { label: string; value: ReactNode; f
 export function Segmented<V extends string>({ value, options, onChange }: { value: V; options: [V, string][]; onChange: (v: V) => void }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.seg, { backgroundColor: c.soft }]}>
+    <View style={[styles.seg, { backgroundColor: c.line }]}>
       {options.map(([v, l]) => {
         const on = v === value;
         return (
@@ -363,18 +397,20 @@ export function Segmented<V extends string>({ value, options, onChange }: { valu
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 24, fontWeight: "700" },
-  h2: { fontSize: 17, fontWeight: "700" },
+  title: { fontSize: 26, fontWeight: "800", letterSpacing: -0.3 },
+  h2: { fontSize: 17, fontWeight: "700", letterSpacing: -0.2 },
   body: { fontSize: 16, lineHeight: 22 },
   small: { fontSize: 13, lineHeight: 18 },
   label: { fontSize: 14, fontWeight: "600" },
   big: { fontSize: 20, fontWeight: "700" },
-  money: { fontSize: 21, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 14 },
-  btn: { minHeight: 48, borderRadius: 12, paddingHorizontal: 18, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
+  money: { fontSize: 22, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: -0.3 },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, padding: 16 },
+  shadow: { shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  hero: { borderRadius: 22, padding: 18, gap: 10 },
+  btn: { minHeight: 50, borderRadius: 14, paddingHorizontal: 18, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   btnBig: { minHeight: 58 },
   btnText: { fontSize: 16, fontWeight: "700" },
-  input: { minHeight: 50, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 16 },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontSize: 16 },
   inputBig: { minHeight: 64, fontSize: 28, fontWeight: "700" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, justifyContent: "center" },
@@ -382,8 +418,8 @@ const styles = StyleSheet.create({
   msg: { padding: 12, borderRadius: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11, minHeight: 56 },
   rowIcon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: "hidden" },
+  list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, overflow: "hidden" },
   kv: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingVertical: 10 },
-  seg: { flexDirection: "row", padding: 3, borderRadius: 12, gap: 2 },
-  segBtn: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  seg: { flexDirection: "row", padding: 4, borderRadius: 14, gap: 2 },
+  segBtn: { flex: 1, minHeight: 40, borderRadius: 11, alignItems: "center", justifyContent: "center" },
 });

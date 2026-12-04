@@ -2,13 +2,13 @@ import { View } from "react-native";
 import { router } from "expo-router";
 import { useAgency } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
 import { useData } from "@/lib/useData";
 import { dashboard } from "@/features/collect/queries";
 import { shortRupees } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { Button, Card, KV, Msg, Screen, Skeleton, Stat, T } from "@/components/ui";
 import { NetBanner } from "@/features/collect/NetBanner";
+import { TodayHero } from "@/components/TodayHero";
 
 /** Dashboard tab: today's progress and the agency (admin) or personal (agent) numbers. */
 export default function Dashboard() {
@@ -29,11 +29,7 @@ export default function Dashboard() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <NetBanner />
       {data?.rulesPending ? <Msg text={t("dash.rules_pending")} tone="warn" /> : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        <Stat label={t("dash.collected_today")} value={shortRupees(d.collected_today_paise)} tone="ok" />
-        <Stat label={t("dash.expected_today")} value={shortRupees(d.expected_today_paise)} />
-      </View>
-      <Progress collected={Number(d.collected_today_paise ?? 0)} expected={Number(d.expected_today_paise ?? 0)} />
+      <TodayHero collected={Number(d.collected_today_paise ?? 0)} expected={Number(d.expected_today_paise ?? 0)} />
       {isAdmin ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           <Stat label={t("dash.overdue")} value={String(d.overdue_count ?? 0)} tone={Number(d.overdue_count) > 0 ? "danger" : undefined} />
@@ -74,19 +70,3 @@ export default function Dashboard() {
   );
 }
 
-function Progress({ collected, expected }: { collected: number; expected: number }) {
-  const { c } = useTheme();
-  const { t } = useI18n();
-  if (expected <= 0) return null;
-  const pct = Math.min(1, collected / expected);
-  return (
-    <View style={{ gap: 6 }}>
-      <View style={{ height: 10, borderRadius: 999, backgroundColor: c.soft, overflow: "hidden" }}>
-        <View style={{ width: `${Math.round(pct * 100)}%`, height: "100%", backgroundColor: c.ok, borderRadius: 999 }} />
-      </View>
-      <T variant="small" tone="muted">
-        {t("m.progress", { pct: Math.round(pct * 100) })}
-      </T>
-    </View>
-  );
-}

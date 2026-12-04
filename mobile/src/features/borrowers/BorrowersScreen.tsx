@@ -5,7 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import { useData, must } from "@/lib/useData";
 import { supabase } from "@/lib/supabase";
 import { cleanSearch } from "@/lib/format";
-import { Badge, Button, Card, Empty, List, Row, Screen, Skeleton } from "@/components/ui";
+import { Avatar, Badge, Button, Card, Empty, List, Row, Screen, Skeleton } from "@/components/ui";
 import { SearchBox, useDebounced } from "@/components/SearchBox";
 
 interface B {
@@ -51,6 +51,7 @@ export default function Borrowers() {
             <Row
               key={b.id}
               first={i === 0}
+              left={<Avatar name={b.full_name} />}
               title={b.full_name}
               subtitle={`${b.mobile.replace(/^\+91/, "")}${b.village ? ` · ${b.village}` : ""}`}
               right={b.status !== "active" ? <Badge text={t("common.inactive")} tone="warn" /> : undefined}

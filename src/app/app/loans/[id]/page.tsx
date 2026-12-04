@@ -51,7 +51,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
   // Suggest the next unpaid instalment amount (display aid only; the database does the real allocation).
   const next = ((inst ?? []) as Inst[]).find((i) => i.principal_paid_paise + i.interest_paid_paise < i.principal_due_paise + i.interest_due_paise);
   const suggestedPaise = next ? next.principal_due_paise + next.interest_due_paise - next.principal_paid_paise - next.interest_paid_paise : 0;
-  const suggested = suggestedPaise > 0 ? `${Math.floor(suggestedPaise / 100)}.${String(suggestedPaise % 100).padStart(2, "0")}` : "";
+  const suggested = suggestedPaise > 0 ? String(Math.round(suggestedPaise / 100)) : "";
 
   return (
     <>
@@ -230,7 +230,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
               <input type="hidden" name="loan" value={id} />
               <label>
                 {t("collect.amount")}
-                <input name="amount" inputMode="decimal" required />
+                <input name="amount" inputMode="numeric" required />
               </label>
               <label>
                 {t("common.reason")}

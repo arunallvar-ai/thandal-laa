@@ -5,7 +5,8 @@ import { useAgency } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useData } from "@/lib/useData";
-import { dueToday, searchTargets, type CollectTarget } from "@/features/collect/queries";
+import { dashboard, dueToday, searchTargets, type CollectTarget } from "@/features/collect/queries";
+import { TodayHero } from "@/components/TodayHero";
 import { formatDateTime } from "@/lib/format";
 import { Card, Empty, List, Msg, Screen, Skeleton, T } from "@/components/ui";
 import { TargetRow } from "@/features/collect/TargetRow";
@@ -18,7 +19,10 @@ export default function Collect() {
   const { c } = useTheme();
   const agentFilter = isAdmin ? null : userId;
 
-  const { data, loading, refreshing, refresh } = useData(async () => ({ due: await dueToday(org, agentFilter) }), [org, isAdmin]);
+  const { data, loading, refreshing, refresh } = useData(async () => {
+    const [due, d] = await Promise.all([dueToday(org, agentFilter), dashboard(org, isAdmin).catch(() => ({}) as Record<string, number>)]);
+    return { due, d };
+  }, [org, isAdmin]);
 
   const [q, setQ] = useState("");
   const [results, setResults] = useState<CollectTarget[] | null>(null);
@@ -62,6 +66,7 @@ export default function Collect() {
       <NetBanner />
       {readOnly ? <Msg text={t("platform.banner")} tone="warn" /> : null}
 
+      {data ? <TodayHero collected={Number(data.d.collected_today_paise ?? 0)} expected={Number(data.d.expected_today_paise ?? 0)} /> : null}
       {!readOnly ? (
         <Card style={{ gap: 12 }}>
           <T variant="h2">{t("quick.title")}</T>

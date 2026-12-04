@@ -25,7 +25,7 @@ export default function More() {
         </List>
       ) : null}
       <List>
-        <Row first icon="person-circle-outline" title={t("m.account")} subtitle={profile?.email ?? undefined} onPress={() => router.push("/account")} />
+        <Row first icon="person-circle-outline" title={t("m.account")} subtitle={profile?.email ?? undefined} onPress={() => router.push("/agency/account")} />
       </List>
       <T variant="small" tone="muted" style={{ textAlign: "center" }}>
         {t("app.name")} · v0.1.0

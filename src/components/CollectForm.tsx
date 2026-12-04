@@ -80,7 +80,7 @@ export function CollectForm({ action, loanId, suggestedAmount, isAdmin, labels, 
       <input type="hidden" name="idempotency_key" value={key} />
       <label>
         {labels.amount}
-        <input name="amount" inputMode="decimal" autoComplete="off" required defaultValue={suggestedAmount} className="big" />
+        <input name="amount" inputMode="numeric" autoComplete="off" required defaultValue={suggestedAmount} className="big" />
       </label>
       {labels.when ? (
         <div className="whenrow">

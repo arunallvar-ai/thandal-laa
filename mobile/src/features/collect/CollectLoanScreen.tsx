@@ -212,7 +212,7 @@ export default function Collect() {
                     touched.current = true;
                     setAmount(v);
                   }}
-                  keyboardType="decimal-pad"
+                  keyboardType="number-pad"
                   selectTextOnFocus
                   big
                 />

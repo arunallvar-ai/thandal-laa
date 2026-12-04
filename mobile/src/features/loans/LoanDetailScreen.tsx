@@ -254,7 +254,7 @@ export default function LoanDetail() {
           <T variant="small" tone="muted">
             {t("penalties.hint")}
           </T>
-          <Field label={t("collect.amount")} value={penAmount} onChangeText={setPenAmount} keyboardType="decimal-pad" />
+          <Field label={t("collect.amount")} value={penAmount} onChangeText={setPenAmount} keyboardType="number-pad" />
           <Field label={t("common.reason")} value={reason} onChangeText={setReason} maxLength={200} />
         </ActionCard>
       ) : null}

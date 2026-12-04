@@ -6,7 +6,7 @@ import { useI18n, type Key } from "@/lib/i18n";
 import { useData, must } from "@/lib/useData";
 import { supabase } from "@/lib/supabase";
 import { cleanSearch, formatDate, shortRupees, todayIst } from "@/lib/format";
-import { Badge, Button, Card, Empty, List, Row, Screen, Segmented, Skeleton, T } from "@/components/ui";
+import { Avatar, Badge, Button, Card, Empty, List, Row, Screen, Segmented, Skeleton, T } from "@/components/ui";
 import { SearchBox, useDebounced } from "@/components/SearchBox";
 
 interface LoanRow {
@@ -76,6 +76,7 @@ export default function Loans() {
               key={l.id}
               first={i === 0}
               highlight={l.is_overdue ? "danger" : undefined}
+              left={<Avatar name={l.borrower_name} />}
               title={l.borrower_name}
               subtitle={`${l.loan_number} · ${l.next_due_date ? formatDate(l.next_due_date) : t(`status.${l.status}` as Key)}`}
               right={

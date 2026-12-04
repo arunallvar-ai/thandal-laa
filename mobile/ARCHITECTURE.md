@@ -8,7 +8,10 @@ src/
   app/                 Routes only. Each file is one line: `export { default } from "@/features/..."`.
     _layout.tsx        Providers (theme, i18n, session) + root stack
     index.tsx          Gate: login | agency | borrower portal | onboarding
-    agency/            Staff area. (tabs)/: index=Collect, dashboard, loans (admin), borrowers, more
+    agency/            Staff area. Everything is inside (tabs)/ so the floating tab bar is always visible:
+                       visible tabs index=Collect, dashboard, loans (admin), borrowers, more; the rest are hidden
+                       tabs (hiddenTab in components/TabBar.tsx — NOT href:null, which redirects in this version)
+                       wrapped in freshOnFocus so they start fresh each time, with a back button.
     me/                Borrower portal tabs
   features/            One folder per feature: screens + their own helpers
     auth/              Login (test-mode buttons), signup, forgot, onboarding, verify mobile
@@ -32,5 +35,6 @@ Conventions
 - Text: every label is a key in `../src/lib/i18n/{en,ta}.ts` (both languages; `npm test` at the repo root checks).
 - Data: `useData(load, deps)` in a screen; writes go through `supabase.rpc(...)`; errors via `tErr(errorCode(e))`.
 - Admin-only actions: show only when `isAdmin && !readOnly`; the database enforces it again.
+- Money: whole rupees only (formatPaise shows no decimals; DB schedules whole rupees since 0012).
 - Test mode: `app.json → expo.extra.testMode` (turn off before release).
 - Checks: `npx tsc --noEmit` here; `npm test` and `npm run typecheck` at the repo root.

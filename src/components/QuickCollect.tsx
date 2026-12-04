@@ -34,7 +34,7 @@ interface Props {
   collectLabels: CollectLabels;
 }
 
-const toRupees = (paise: number) => (paise > 0 ? `${Math.floor(paise / 100)}.${String(paise % 100).padStart(2, "0")}` : "");
+const toRupees = (paise: number) => (paise > 0 ? String(Math.round(paise / 100)) : "");
 
 /**
  * Home-screen collection: type a name or mobile, pick the loan, the amount due is filled in, date/time is automatic.

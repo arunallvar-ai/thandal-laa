@@ -31,6 +31,11 @@ export interface Preview {
   lastDue: string;
 }
 
+/** Round paise to the nearest whole rupee (mirror of private.whole_rupees). */
+const wholeRupees = (paise: number) => Math.round(paise / 100) * 100;
+/** Whole-rupee share per instalment, rounded down (the last instalment takes the remainder). */
+const share = (paise: number, n: number) => Math.floor(paise / n / 100) * 100;
+
 export function addPeriods(date: string, frequency: Frequency, k: number): string {
   const [y, m, d] = date.split("-").map(Number);
   const dt = frequency === "monthly" ? new Date(Date.UTC(y, m - 1 + k, d)) : new Date(Date.UTC(y, m - 1, d + (frequency === "weekly" ? 7 * k : k)));
@@ -48,13 +53,13 @@ export function previewLoan(i: PreviewInput): Preview | null {
 
   if (i.type === "upfront_interest") {
     if (r === null || !Number.isFinite(r) || r < 0 || r >= 100) return null;
-    const upfront = Math.round((p * r) / 100);
-    const each = Math.floor(p / n);
+    const upfront = wholeRupees((p * r) / 100);
+    const each = share(p, n);
     return { upfrontPaise: upfront, cashPaise: p - upfront, perInstalmentPaise: each, lastInstalmentPaise: p - each * (n - 1), totalCollectPaise: p, lastDue };
   }
   if (i.type === "interest_only") {
     if (i.frequency !== "monthly" || r === null || !Number.isFinite(r) || r < 0) return null;
-    const monthly = Math.round((p * r) / 100);
+    const monthly = wholeRupees((p * r) / 100);
     return { upfrontPaise: 0, cashPaise: p, perInstalmentPaise: monthly, lastInstalmentPaise: monthly + p, totalCollectPaise: monthly * n + p, lastDue };
   }
 
@@ -66,12 +71,12 @@ export function previewLoan(i: PreviewInput): Preview | null {
     if (r === null || !Number.isFinite(r) || r < 0) return null;
     const mpp = i.frequency === "daily" ? 1 / 30 : i.frequency === "weekly" ? 7 / 30 : 1;
     const units = i.basis === "per_term" ? 1 : i.basis === "per_month" ? n * mpp : n * mpp / 12;
-    interest = Math.round((p * r * units) / 100);
+    interest = wholeRupees((p * r * units) / 100);
   } else {
     return null;
   }
-  const pEach = Math.floor(p / n);
-  const iEach = Math.floor(interest / n);
+  const pEach = share(p, n);
+  const iEach = share(interest, n);
   return {
     upfrontPaise: 0,
     cashPaise: p,

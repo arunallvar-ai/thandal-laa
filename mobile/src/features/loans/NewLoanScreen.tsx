@@ -166,9 +166,9 @@ export default function NewLoan() {
       </Card>
 
       <Card style={{ gap: 14 }}>
-        <Field label={`${t("loans.principal")} (₹)`} value={principal} onChangeText={setPrincipal} keyboardType="decimal-pad" big />
+        <Field label={`${t("loans.principal")} (₹)`} value={principal} onChangeText={setPrincipal} keyboardType="number-pad" big />
         {isFixed ? (
-          <Field label={`${t("loans.fixed_total")} (₹)`} value={fixed} onChangeText={setFixed} keyboardType="decimal-pad" />
+          <Field label={`${t("loans.fixed_total")} (₹)`} value={fixed} onChangeText={setFixed} keyboardType="number-pad" />
         ) : (
           <Field label={rateLabel} value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
         )}
