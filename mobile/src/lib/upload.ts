@@ -8,10 +8,14 @@ export type PickResult = { path: string; uri: string } | { error: "denied" | "ca
  * Take a photo (or pick one) and upload it to a PRIVATE storage bucket with the user's own session.
  * Storage rules decide who may write: borrower photos under <agency>/, settlement receipts under <agency>/<user>/.
  */
-export async function pickAndUpload(opts: { bucket: "borrower-photos" | "settlement-evidence" | "agency-logos"; folder: string; camera: boolean }): Promise<PickResult> {
+export async function pickAndUpload(opts: { bucket: "borrower-photos" | "settlement-evidence" | "agency-logos"; folder: string; camera: boolean; crop?: boolean }): Promise<PickResult> {
   const perm = opts.camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) return { error: "denied" };
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.6, allowsEditing: opts.bucket !== "settlement-evidence", aspect: [1, 1] };
+  // Square crop for faces and logos; documents (ID proof, receipts) keep their full frame and a little more detail.
+  const crop = opts.crop ?? opts.bucket !== "settlement-evidence";
+  const options: ImagePicker.ImagePickerOptions = crop
+    ? { mediaTypes: ["images"], quality: 0.6, allowsEditing: true, aspect: [1, 1] }
+    : { mediaTypes: ["images"], quality: 0.75, allowsEditing: false };
   const res = opts.camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (res.canceled || !res.assets[0]) return { error: "cancelled" };
   const asset = res.assets[0];

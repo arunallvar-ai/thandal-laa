@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useAgency } from "@/lib/session";
 import { useI18n, type Key } from "@/lib/i18n";
@@ -11,6 +11,9 @@ import { formatDate, formatDateTime, shortRupees } from "@/lib/format";
 import { Badge, Button, Card, Chips, Empty, Field, KV, List, Msg, Row, Screen, Skeleton, T } from "@/components/ui";
 import { ActionCard } from "@/components/Action";
 import { AgentPicker } from "@/features/team/AgentPicker";
+import { Thumb } from "@/components/ImageViewer";
+import { PhotoField } from "@/components/PhotoField";
+import { ProofTypePicker, type ProofType } from "@/features/borrowers/NewBorrowerScreen";
 
 export default function BorrowerDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -18,6 +21,7 @@ export default function BorrowerDetail() {
   const { t } = useI18n();
   const { c } = useTheme();
   const [photo, setPhoto] = useState<string | null>(null);
+  const [proofUrl, setProofUrl] = useState<string | null>(null);
 
   const { data, loading, refreshing, refresh, reload } = useData(async () => {
     const b = must(await supabase.from("agency_borrowers").select("*").eq("id", id).eq("organization_id", org).maybeSingle()) as Record<string, unknown> | null;
@@ -38,12 +42,27 @@ export default function BorrowerDetail() {
   useEffect(() => {
     if (data?.b.photo_path) signedUrl("borrower-photos", String(data.b.photo_path)).then(setPhoto);
   }, [data?.b.photo_path]);
+  useEffect(() => {
+    if (data?.b.id_proof_path) signedUrl("borrower-photos", String(data.b.id_proof_path)).then(setProofUrl);
+  }, [data?.b.id_proof_path]);
 
   const [agent, setAgent] = useState<string>("");
   const [delReason, setDelReason] = useState("");
   const [status, setStatus] = useState<"active" | "inactive">("active");
+  const [eName, setEName] = useState("");
+  const [eHouse, setEHouse] = useState("");
+  const [eStreet, setEStreet] = useState("");
+  const [eVillage, setEVillage] = useState("");
+  const [newPhoto, setNewPhoto] = useState<string | null>(null);
+  const [newProof, setNewProof] = useState<string | null>(null);
+  const [proofType, setProofType] = useState<ProofType>("aadhaar");
   useEffect(() => {
     if (data) {
+      setEName(String(data.b.full_name ?? ""));
+      setEHouse(String(data.b.house ?? ""));
+      setEStreet(String(data.b.street ?? ""));
+      setEVillage(String(data.b.village ?? ""));
+      setProofType((data.b.id_proof_type as ProofType) || "aadhaar");
       setAgent(String(data.b.assigned_agent_id ?? ""));
       setStatus(data.b.status === "inactive" ? "inactive" : "active");
     }
@@ -67,7 +86,7 @@ export default function BorrowerDetail() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
-          {photo ? <Image source={{ uri: photo }} style={{ width: 72, height: 72, borderRadius: 16, backgroundColor: c.soft }} /> : null}
+          {photo ? <Thumb uri={photo} size={72} label={undefined} /> : null}
           <View style={{ flex: 1, gap: 2 }}>
             <T variant="big">{String(b.full_name)}</T>
             <T tone="muted">{mobile.replace(/^\+91/, "")}</T>
@@ -90,6 +109,19 @@ export default function BorrowerDetail() {
           {b.referred_by_text ? <KV first={!address} label={t("borrowers.referred_by")} value={String(b.referred_by_text)} /> : null}
           <KV first={!address && !b.referred_by_text} label={t("borrowers.portal_link")} value={link ? <Badge text={t(`link.${link.status}` as Key)} tone={link.status === "approved" ? "ok" : "warn"} /> : t("borrowers.not_linked")} />
         </View>
+      </Card>
+
+      <Card style={{ gap: 12 }}>
+        <T variant="h2">{t("borrowers.documents")}</T>
+        <View style={{ flexDirection: "row", gap: 16 }}>
+          <Thumb uri={photo} label={t("borrowers.person_photo")} size={120} />
+          <Thumb uri={proofUrl} label={b.id_proof_type ? t(`proof.${String(b.id_proof_type)}` as Key) : t("borrowers.id_proof")} size={120} />
+        </View>
+        {photo || proofUrl ? (
+          <T variant="small" tone="muted">
+            {t("img.tap_to_view")}
+          </T>
+        ) : null}
       </Card>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -164,19 +196,32 @@ export default function BorrowerDetail() {
               await supabase.rpc("update_borrower", {
                 p_org: org,
                 p_borrower: id,
-                p_full_name: null,
-                p_house: null,
-                p_street: null,
-                p_village: null,
-                p_photo_path: null,
+                p_full_name: eName.trim() || null,
+                p_house: eHouse.trim(),
+                p_street: eStreet.trim(),
+                p_village: eVillage.trim(),
+                p_photo_path: newPhoto,
                 p_referred_by_text: null,
                 p_assigned_agent_id: agent || null,
                 p_status: status,
+                p_id_proof_path: newProof,
+                p_id_proof_type: newProof || b.id_proof_path ? proofType : null,
               })
             ).error
           }
-          onDone={reload}
+          onDone={() => {
+            setNewPhoto(null);
+            setNewProof(null);
+            reload();
+          }}
         >
+          <Field label={t("borrowers.full_name")} value={eName} onChangeText={setEName} autoCapitalize="words" />
+          <Field label={t("borrowers.house")} value={eHouse} onChangeText={setEHouse} />
+          <Field label={t("borrowers.street")} value={eStreet} onChangeText={setEStreet} />
+          <Field label={t("borrowers.village")} value={eVillage} onChangeText={setEVillage} />
+          <PhotoField label={t("borrowers.person_photo")} bucket="borrower-photos" folder={org} onPath={setNewPhoto} current={photo} />
+          <ProofTypePicker value={proofType} onChange={setProofType} />
+          <PhotoField label={t("borrowers.id_proof")} bucket="borrower-photos" folder={org} onPath={setNewProof} crop={false} current={proofUrl} hint={t("borrowers.id_proof_hint")} />
           <AgentPicker org={org} value={agent} onChange={setAgent} />
           <Chips
             label={t("common.status")}

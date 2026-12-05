@@ -1,13 +1,21 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { useAgency } from "@/lib/session";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Key } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorCode } from "@/lib/format";
-import { Button, Card, Field, Msg, Screen } from "@/components/ui";
+import { Button, Card, Chips, Field, Msg, Screen, T } from "@/components/ui";
 import { PhotoField } from "@/components/PhotoField";
 import { GpsField, type Gps } from "@/features/borrowers/GpsField";
 import { AgentPicker } from "@/features/team/AgentPicker";
+
+export const PROOF_TYPES = ["aadhaar", "driving_licence", "voter_id", "pan", "ration_card", "other"] as const;
+export type ProofType = (typeof PROOF_TYPES)[number];
+
+export function ProofTypePicker({ value, onChange }: { value: ProofType; onChange: (v: ProofType) => void }) {
+  const { t } = useI18n();
+  return <Chips label={t("borrowers.id_proof_type")} value={value} onChange={onChange} options={PROOF_TYPES.map((p) => [p, t(`proof.${p}` as Key)] as [ProofType, string])} />;
+}
 
 export default function NewBorrower() {
   const { org, isAdmin } = useAgency();
@@ -19,6 +27,8 @@ export default function NewBorrower() {
   const [village, setVillage] = useState("");
   const [referred, setReferred] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
+  const [proof, setProof] = useState<string | null>(null);
+  const [proofType, setProofType] = useState<ProofType>("aadhaar");
   const [gps, setGps] = useState<Gps | null>(null);
   const [agent, setAgent] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,6 +53,8 @@ export default function NewBorrower() {
       p_referred_by_text: referred.trim() || null,
       p_referred_by_borrower_id: null,
       p_assigned_agent_id: isAdmin && agent ? agent : null,
+      p_id_proof_path: proof,
+      p_id_proof_type: proof ? proofType : null,
     });
     setBusy(false);
     if (error) return setErr(/fetch|network/i.test(error.message) ? t("m.no_internet") : tErr(errorCode(error)));
@@ -54,7 +66,12 @@ export default function NewBorrower() {
       <Card style={{ gap: 14 }}>
         <Field label={t("borrowers.full_name")} value={name} onChangeText={setName} autoCapitalize="words" />
         <Field label={t("borrowers.mobile")} value={mobile} onChangeText={setMobile} keyboardType="phone-pad" placeholder="98765 43210" maxLength={14} />
-        <PhotoField label={t("borrowers.photo")} bucket="borrower-photos" folder={org} onPath={setPhoto} />
+      </Card>
+      <Card style={{ gap: 16 }}>
+        <T variant="h2">{t("borrowers.documents")}</T>
+        <PhotoField label={t("borrowers.person_photo")} bucket="borrower-photos" folder={org} onPath={setPhoto} />
+        <ProofTypePicker value={proofType} onChange={setProofType} />
+        <PhotoField label={t("borrowers.id_proof")} bucket="borrower-photos" folder={org} onPath={setProof} crop={false} hint={t("borrowers.id_proof_hint")} />
       </Card>
       <Card style={{ gap: 14 }}>
         <Field label={t("borrowers.house")} value={house} onChangeText={setHouse} />
