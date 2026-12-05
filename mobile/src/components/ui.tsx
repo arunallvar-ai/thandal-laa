@@ -116,7 +116,7 @@ export function Button({
 }) {
   const { c } = useTheme();
   const bg = { primary: c.brand, secondary: c.brandSoft, danger: c.danger, ghost: "transparent" }[variant];
-  const fg = { primary: c.onBrand, secondary: c.brand, danger: "#fff", ghost: c.link }[variant];
+  const fg = { primary: c.onBrand, secondary: c.brandInk, danger: "#fff", ghost: c.link }[variant];
   const off = disabled || busy;
   return (
     <Pressable

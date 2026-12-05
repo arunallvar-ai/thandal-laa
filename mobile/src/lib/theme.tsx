@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export type ThemePref = "light" | "dark" | "system";
 
-// Three-colour palette: mocha brown #5B4632 (headings, summary cards), burnt amber #C8792C (actions),
+// Three-colour palette: mocha brown #5B4632 (headings, summary cards), burnt amber (actions; #AD6420 in light so white labels reach 4.5:1),
 // champagne gold #F4D9A0 (amounts, progress, highlights). Red is used only for overdue / errors.
 const light = {
   bg: "#faf6f0",
@@ -16,14 +16,15 @@ const light = {
   field: "#fdfaf5",
   fieldLine: "#dccfbd",
   soft: "#f3ebe0",
-  brand: "#C8792C",
+  brand: "#AD6420",
   brandSoft: "#f8e6d2",
+  brandInk: "#8F5119",
   onBrand: "#ffffff",
-  link: "#A8601F",
+  link: "#9A561B",
   gold: "#a07a2e",
   goldSoft: "#fbf0d9",
   goldOnHero: "#F4D9A0",
-  danger: "#d92d20",
+  danger: "#c4271b",
   dangerBg: "#fef3f2",
   warn: "#b54708",
   warnBg: "#fffaeb",
@@ -45,6 +46,7 @@ const dark: typeof light = {
   soft: "#262019",
   brand: "#E0954A",
   brandSoft: "#3a2614",
+  brandInk: "#F0A862",
   onBrand: "#2a1806",
   link: "#F0A862",
   gold: "#F4D9A0",
