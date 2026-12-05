@@ -1,0 +1,89 @@
+{
+  "expo": {
+    "name": "Thandal Laa",
+    "slug": "thandal-laa",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.thandallaa.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#5B4632",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.thandallaa.app",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA"
+      ],
+      "softwareKeyboardLayoutMode": "resize",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-localization",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Thandal Laa uses your location to save where a borrower lives."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Thandal Laa uses the camera to take borrower photos and settlement receipts.",
+          "photosPermission": "Thandal Laa lets you pick a borrower photo or receipt from your gallery.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#5B4632"
+        }
+      ]
+    ],
+    "scheme": "thandallaa",
+    "extra": {
+      "supabaseUrl": "https://clflpcyguowihheorwct.supabase.co",
+      "supabaseKey": "sb_publishable_hxAZR5sP31HsHe-be0Nrrw_SVdroWFY",
+      "router": {},
+      "testMode": true,
+      "testLogins": [
+        {
+          "role": "agent",
+          "email": "demo.agent@example.com",
+          "password": "123456789"
+        },
+        {
+          "role": "admin",
+          "email": "demo.admin@example.com",
+          "password": "123456789"
+        }
+      ]
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

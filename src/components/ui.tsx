@@ -2,11 +2,25 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatPaise } from "@/lib/money";
 
-export function Stat({ label, value, money = false }: { label: string; value: number | string | null | undefined; money?: boolean }) {
+type StatValue = number | string | null | undefined;
+
+const show = (value: StatValue, money: boolean) => (money ? formatPaise(value as number) : String(value ?? 0));
+
+export function Stat({ label, value, money = false, tone }: { label: string; value: StatValue; money?: boolean; tone?: "danger" }) {
   return (
-    <div className="stat">
+    <div className={`stat ${tone ?? ""}`}>
       <div className="label">{label}</div>
-      <div className="value">{money ? formatPaise(value as number) : String(value ?? 0)}</div>
+      <div className="value">{show(value, money)}</div>
+    </div>
+  );
+}
+
+/** A compact label / value row for secondary numbers inside a <dl className="kv">. */
+export function MiniStat({ label, value, money = false }: { label: string; value: StatValue; money?: boolean }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{show(value, money)}</dd>
     </div>
   );
 }

@@ -51,7 +51,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
   // Suggest the next unpaid instalment amount (display aid only; the database does the real allocation).
   const next = ((inst ?? []) as Inst[]).find((i) => i.principal_paid_paise + i.interest_paid_paise < i.principal_due_paise + i.interest_due_paise);
   const suggestedPaise = next ? next.principal_due_paise + next.interest_due_paise - next.principal_paid_paise - next.interest_paid_paise : 0;
-  const suggested = suggestedPaise > 0 ? `${Math.floor(suggestedPaise / 100)}.${String(suggestedPaise % 100).padStart(2, "0")}` : "";
+  const suggested = suggestedPaise > 0 ? String(Math.round(suggestedPaise / 100)) : "";
 
   return (
     <>
@@ -71,6 +71,14 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
         <Stat label={t("loans.penalty_due")} value={o.penalty_outstanding_paise} money />
         <Stat label={t("loans.advance_credit")} value={o.advance_balance_paise} money />
       </div>
+      {loan && loan.loan_type && loan.loan_type !== "standard" ? (
+        <p>
+          <Badge>{t(`ltype.${loan.loan_type}` as never)}</Badge>{" "}
+          {loan.loan_type === "upfront_interest"
+            ? `${t("loans.upfront_taken")}: ${formatPaise(loan.upfront_interest_paise)} · ${t("loans.cash_given")}: ${formatPaise(loan.net_disbursed_paise)}`
+            : null}
+        </p>
+      ) : null}
       {loan ? (
         <p className="muted">
           {t(`freq.${loan.frequency}` as never)} · {loan.installment_count} × · {t("loans.rate")}: {String(loan.interest_rate_percent)}% · {t(`method.${loan.interest_method}` as never)} / {t(`basis.${loan.rate_basis}` as never)} ·{" "}
@@ -96,6 +104,9 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
               backdate: t("collect.backdate"),
               collectedAt: t("collect.collected_at"),
               backdateReason: t("collect.backdate_reason"),
+              when: t("quick.when"),
+              whenAuto: t("quick.auto"),
+              extra: t("collect.extra"),
               methods: methodLabels,
             }}
           />
@@ -109,8 +120,9 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             <tr>
               <th>#</th>
               <th>{t("loans.due_date")}</th>
-              <th className="num">{t("loans.principal_part")}</th>
-              <th className="num">{t("loans.interest_part")}</th>
+              <th className="num wide-only">{t("loans.principal_part")}</th>
+              <th className="num wide-only">{t("loans.interest_part")}</th>
+              <th className="num narrow-only">{t("loans.amount_due")}</th>
               <th className="num">{t("loans.paid")}</th>
             </tr>
           </thead>
@@ -122,8 +134,9 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
                 <tr key={i.seq}>
                   <td>{i.seq}</td>
                   <td>{formatDate(i.due_date)}</td>
-                  <td className="num">{formatPaise(i.principal_due_paise)}</td>
-                  <td className="num">{formatPaise(i.interest_due_paise)}</td>
+                  <td className="num wide-only">{formatPaise(i.principal_due_paise)}</td>
+                  <td className="num wide-only">{formatPaise(i.interest_due_paise)}</td>
+                  <td className="num narrow-only">{formatPaise(due)}</td>
                   <td className="num">
                     {formatPaise(paid)} {paid >= due ? <Badge tone="ok">✓</Badge> : null}
                   </td>
@@ -217,7 +230,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
               <input type="hidden" name="loan" value={id} />
               <label>
                 {t("collect.amount")}
-                <input name="amount" inputMode="decimal" required />
+                <input name="amount" inputMode="numeric" required />
               </label>
               <label>
                 {t("common.reason")}

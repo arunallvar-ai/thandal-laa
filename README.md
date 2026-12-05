@@ -13,6 +13,10 @@ Roles: **Admin**, **Agent**, **Borrower**. Stack: Next.js (App Router, TypeScrip
 * Financial rules (interest method, allocation order, advance handling, ...) are **pending by default** per agency. Loans and collections are refused until an Admin approves the rules. Nothing is guessed. See [docs/DECISIONS.md](docs/DECISIONS.md).
 * The browser only ever holds the project URL and the publishable key. The service-role key and DB password are not used anywhere.
 
+## Mobile app (primary)
+
+The phone app for agents, admins and borrowers lives in [`mobile/`](mobile/README.md) (Expo / React Native, Android first). It uses the same Supabase project, RPCs, rules and Tamil/English text as the website, and records collections offline. The website stays for admins on a computer.
+
 ## Run locally
 
 ```bash

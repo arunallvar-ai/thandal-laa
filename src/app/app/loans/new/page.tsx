@@ -55,12 +55,31 @@ export default async function NewLoanPage({ searchParams }: { searchParams: Prom
             </select>
           </label>
           <label>
-            {t("loans.number")}
-            <input name="loan_number" required maxLength={40} />
+            {t("ltype.title")}
+            <select name="loan_type" defaultValue="upfront_interest">
+              <option value="upfront_interest">{t("ltype.upfront_interest")}</option>
+              <option value="interest_only">{t("ltype.interest_only")}</option>
+              <option value="standard">{t("ltype.standard")}</option>
+            </select>
+          </label>
+          <ul className="muted hintlist">
+            <li>
+              <strong>{t("ltype.upfront_interest")}:</strong> {t("ltype.upfront_interest_hint")}
+            </li>
+            <li>
+              <strong>{t("ltype.interest_only")}:</strong> {t("ltype.interest_only_hint")}
+            </li>
+            <li>
+              <strong>{t("ltype.standard")}:</strong> {t("ltype.standard_hint")}
+            </li>
+          </ul>
+          <label>
+            {t("loans.number_auto")}
+            <input name="loan_number" maxLength={40} placeholder="Auto" />
           </label>
           <label>
             {t("loans.principal")}
-            <input name="principal" inputMode="decimal" required />
+            <input name="principal" inputMode="numeric" required />
           </label>
           <label>
             {t("loans.frequency")}
@@ -82,17 +101,16 @@ export default async function NewLoanPage({ searchParams }: { searchParams: Prom
             {t("loans.first_due")}
             <input name="first_due_date" type="date" required />
           </label>
+          <label>
+            {t("loans.rate")}
+            <input name="interest_rate_percent" inputMode="decimal" />
+          </label>
           {method === "fixed_total" ? (
             <label>
-              {t("loans.fixed_total")}
-              <input name="fixed_total" inputMode="decimal" required />
+              {t("loans.fixed_total")} ({t("ltype.standard")})
+              <input name="fixed_total" inputMode="numeric" />
             </label>
-          ) : (
-            <label>
-              {t("loans.rate")}
-              <input name="interest_rate_percent" inputMode="decimal" required />
-            </label>
-          )}
+          ) : null}
           <label>
             {t("borrowers.assigned_agent")}
             <select name="assigned_agent_id" defaultValue="">
