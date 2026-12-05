@@ -189,7 +189,7 @@ export function Chips<V extends string>({ value, options, onChange, label }: { v
 
 /** Coloured circle with a person's initials (same colour every time for the same name). */
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
-  const palette = ["#0f766e", "#7c3aed", "#db2777", "#ea580c", "#2563eb", "#059669", "#ca8a04", "#4f46e5"];
+  const palette = ["#5B4632", "#7c3aed", "#db2777", "#ea580c", "#2563eb", "#059669", "#ca8a04", "#4f46e5"];
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const bg = palette[h % palette.length];

@@ -27,7 +27,7 @@ export function TodayHero({ collected, expected, extra }: { collected: number; e
       {extra && extra.length ? (
         <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
           {extra.map((x) => (
-            <View key={x.label} style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(243,210,122,0.25)", borderRadius: 14, padding: 10 }}>
+            <View key={x.label} style={{ flex: 1, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(244,217,160,0.28)", borderRadius: 14, padding: 10 }}>
               <T variant="small" style={{ color: c.onHero, opacity: 0.85 }}>
                 {x.label}
               </T>
