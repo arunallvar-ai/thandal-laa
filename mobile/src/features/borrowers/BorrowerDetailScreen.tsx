@@ -13,6 +13,7 @@ import { ActionCard } from "@/components/Action";
 import { AgentPicker } from "@/features/team/AgentPicker";
 import { Thumb } from "@/components/ImageViewer";
 import { PhotoField } from "@/components/PhotoField";
+import { forgetBorrowerPhoto } from "@/lib/borrowerPhotos";
 import { ProofTypePicker, type ProofType } from "@/features/borrowers/NewBorrowerScreen";
 
 export default function BorrowerDetail() {
@@ -210,6 +211,7 @@ export default function BorrowerDetail() {
             ).error
           }
           onDone={() => {
+            if (newPhoto) forgetBorrowerPhoto(id);
             setNewPhoto(null);
             setNewProof(null);
             reload();

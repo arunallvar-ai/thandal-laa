@@ -5,8 +5,9 @@ import { useI18n } from "@/lib/i18n";
 import { useData, must } from "@/lib/useData";
 import { supabase } from "@/lib/supabase";
 import { cleanSearch } from "@/lib/format";
-import { Avatar, Badge, Button, Card, Empty, List, Row, Screen, Skeleton } from "@/components/ui";
+import { Badge, Button, Card, Empty, List, Row, Screen, Skeleton } from "@/components/ui";
 import { SearchBox, useDebounced } from "@/components/SearchBox";
+import { BorrowerAvatar } from "@/components/BorrowerAvatar";
 
 interface B {
   id: string;
@@ -14,6 +15,7 @@ interface B {
   mobile: string;
   village: string | null;
   status: string;
+  photo_path: string | null;
 }
 
 export default function Borrowers() {
@@ -24,7 +26,7 @@ export default function Borrowers() {
   const [limit, setLimit] = useState(50);
 
   const { data, loading, refreshing, refresh } = useData(async () => {
-    let query = supabase.from("agency_borrowers").select("id, full_name, mobile, village, status").eq("organization_id", org);
+    let query = supabase.from("agency_borrowers").select("id, full_name, mobile, village, status, photo_path").eq("organization_id", org);
     if (dq) query = query.or(`full_name.ilike.%${dq}%,mobile.ilike.%${dq}%`);
     const rows = must(await query.order("full_name").limit(limit)) as B[];
     let canRegister = isAdmin;
@@ -51,7 +53,7 @@ export default function Borrowers() {
             <Row
               key={b.id}
               first={i === 0}
-              left={<Avatar name={b.full_name} />}
+              left={<BorrowerAvatar id={b.id} name={b.full_name} path={b.photo_path ?? null} />}
               title={b.full_name}
               subtitle={`${b.mobile.replace(/^\+91/, "")}${b.village ? ` · ${b.village}` : ""}`}
               right={b.status !== "active" ? <Badge text={t("common.inactive")} tone="warn" /> : undefined}

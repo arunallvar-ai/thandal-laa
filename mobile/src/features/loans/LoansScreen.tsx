@@ -6,12 +6,14 @@ import { useI18n, type Key } from "@/lib/i18n";
 import { useData, must } from "@/lib/useData";
 import { supabase } from "@/lib/supabase";
 import { cleanSearch, formatDate, shortRupees, todayIst } from "@/lib/format";
-import { Avatar, Badge, Button, Card, Empty, List, Row, Screen, Segmented, Skeleton, T } from "@/components/ui";
+import { Badge, Button, Card, Empty, List, Row, Screen, Segmented, Skeleton, T } from "@/components/ui";
 import { SearchBox, useDebounced } from "@/components/SearchBox";
+import { BorrowerAvatar } from "@/components/BorrowerAvatar";
 
 interface LoanRow {
   id: string;
   loan_number: string;
+  agency_borrower_id: string;
   borrower_name: string;
   borrower_mobile: string;
   status: string;
@@ -34,7 +36,7 @@ export default function Loans() {
   const { data, loading, refreshing, refresh } = useData(async () => {
     let query = supabase
       .from("loan_overview")
-      .select("id, loan_number, borrower_name, borrower_mobile, status, outstanding_paise, next_due_date, is_overdue")
+      .select("id, loan_number, agency_borrower_id, borrower_name, borrower_mobile, status, outstanding_paise, next_due_date, is_overdue")
       .eq("organization_id", org);
     if (!isAdmin) query = query.eq("assigned_agent_id", userId);
     if (filter === "due") query = query.eq("status", "active").lte("next_due_date", todayIst());
@@ -76,7 +78,7 @@ export default function Loans() {
               key={l.id}
               first={i === 0}
               highlight={l.is_overdue ? "danger" : undefined}
-              left={<Avatar name={l.borrower_name} />}
+              left={<BorrowerAvatar id={l.agency_borrower_id} name={l.borrower_name} />}
               title={l.borrower_name}
               subtitle={`${l.loan_number} · ${l.next_due_date ? formatDate(l.next_due_date) : t(`status.${l.status}` as Key)}`}
               right={

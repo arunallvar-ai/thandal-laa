@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Animated,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -188,7 +189,11 @@ export function Chips<V extends string>({ value, options, onChange, label }: { v
 }
 
 /** Coloured circle with a person's initials (same colour every time for the same name). */
-export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+/** Round avatar: the person's photo when `uri` is given and loads, otherwise coloured initials. */
+export function Avatar({ name, size = 40, uri }: { name: string; size?: number; uri?: string | null }) {
+  const { c } = useTheme();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [uri]);
   const palette = ["#5B4632", "#7c3aed", "#db2777", "#ea580c", "#2563eb", "#059669", "#ca8a04", "#4f46e5"];
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -200,6 +205,16 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
     .slice(0, 2)
     .map((w) => w.charAt(0).toUpperCase())
     .join("");
+  if (uri && !failed) {
+    return (
+      <Image
+        source={{ uri }}
+        onError={() => setFailed(true)}
+        accessibilityIgnoresInvertColors
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.soft, borderWidth: 1, borderColor: c.line }}
+      />
+    );
+  }
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg + "22", alignItems: "center", justifyContent: "center" }}>
       <Text style={{ color: bg, fontWeight: "800", fontSize: size * 0.38 }}>{initials || "?"}</Text>
