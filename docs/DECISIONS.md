@@ -50,3 +50,10 @@ The agency's financial rules are the default for every new loan. When creating a
 interest method, rate basis (Standard loans) and payment order (Standard and Interest-at-start loans) for that loan only.
 Monthly-interest loans always use penalty → interest → principal. The database validates every choice; the choice is
 stored on the loan and in the audit log, and existing loans never change.
+
+## D-15 Payments clear instalments oldest first (2026-12-07)
+A payment is applied instalment by instalment (lowest seq first). The loan's allocation order
+(penalty / interest / principal) applies inside each instalment; "penalty" pays all open penalties
+once at that point. Previously "interest first" paid the interest of every future instalment before
+any principal, so a full instalment payment left instalment 1 unpaid. Migration 0016; only new
+payments are affected; old allocations are never rewritten (reverse and re-record to fix one).

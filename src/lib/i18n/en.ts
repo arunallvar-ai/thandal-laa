@@ -186,6 +186,8 @@ export const en = {
 
   "collections.reverse": "Reverse payment",
   "collections.reversed": "Payment reversed.",
+  "collections.balance_after": "Balance after this payment: {amount}",
+  "common.close": "Close",
   "collections.reversed_badge": "Reversed",
 
   "penalties.add": "Add penalty",

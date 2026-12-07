@@ -189,6 +189,8 @@ export const ta: Record<keyof typeof en, string> = {
 
   "collections.reverse": "பணப் பதிவை ரத்து செய்",
   "collections.reversed": "பணப் பதிவு ரத்து செய்யப்பட்டது.",
+  "collections.balance_after": "இந்த வசூலுக்குப் பின் நிலுவை: {amount}",
+  "common.close": "மூடு",
   "collections.reversed_badge": "ரத்து",
 
   "penalties.add": "அபராதம் சேர்",

@@ -8,7 +8,7 @@ import { useTheme } from "@/lib/theme";
 import { useData, must } from "@/lib/useData";
 import { supabase } from "@/lib/supabase";
 import { targetById, targetParams } from "@/features/collect/queries";
-import { formatDate, formatDateTime, formatPaise, parseRupeesToPaise, shortRupees, todayIst } from "@/lib/format";
+import { errorCode, formatDate, formatDateTime, formatPaise, parseRupeesToPaise, shortRupees, todayIst } from "@/lib/format";
 import { Badge, Button, Card, Chips, Empty, Field, Msg, Screen, Skeleton, Stat, T, tap } from "@/components/ui";
 import { ActionCard, Toggle } from "@/components/Action";
 
@@ -45,7 +45,7 @@ const STATUSES = ["active", "closed", "cancelled", "written_off"] as const;
 export default function LoanDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { org, isAdmin, userId, readOnly } = useAgency();
-  const { t } = useI18n();
+  const { t, tErr } = useI18n();
   const { c } = useTheme();
   const [showAll, setShowAll] = useState(false);
   const [schedOpen, setSchedOpen] = useState(false);
@@ -53,12 +53,13 @@ export default function LoanDetail() {
   const { data, loading, refreshing, refresh, reload } = useData(async () => {
     const o = must(await supabase.from("loan_overview").select("*").eq("id", id).eq("organization_id", org).maybeSingle()) as Record<string, unknown> | null;
     if (!o) return null;
-    const [loan, inst, cols, pens, settings] = await Promise.all([
+    const [loan, inst, cols, pens, settings, allocs] = await Promise.all([
       supabase.from("loans").select("*").eq("id", id).maybeSingle(),
       supabase.from("loan_installments").select("seq, due_date, principal_due_paise, interest_due_paise, principal_paid_paise, interest_paid_paise").eq("loan_id", id).order("seq"),
       supabase.from("collection_feed").select("id, amount_paise, method, collected_at, status, agent_name, reference, in_settlement").eq("loan_id", id).order("collected_at", { ascending: false }).limit(50),
       supabase.from("penalty_feed").select("id, amount_paise, paid_paise, waived_paise, reason, status, effective_date").eq("loan_id", id).order("effective_date", { ascending: false }),
       supabase.from("organization_settings").select("agent_can_add_penalties, financial_rules_status").eq("organization_id", org).maybeSingle(),
+      supabase.from("collection_allocations").select("collection_id, target_type, amount_paise").eq("loan_id", id),
     ]);
     return {
       o,
@@ -67,6 +68,7 @@ export default function LoanDetail() {
       cols: (cols.data ?? []) as Col[],
       pens: (pens.data ?? []) as Pen[],
       settings: settings.data as { agent_can_add_penalties: boolean; financial_rules_status: string } | null,
+      allocs: (allocs.data ?? []) as { collection_id: string; target_type: string; amount_paise: number }[],
     };
   }, [id, org]);
 
@@ -75,6 +77,9 @@ export default function LoanDetail() {
   const [penAmount, setPenAmount] = useState("");
   const [toStatus, setToStatus] = useState<(typeof STATUSES)[number]>("closed");
   const [authorize, setAuthorize] = useState(false);
+  const [delId, setDelId] = useState<string | null>(null);
+  const [delBusy, setDelBusy] = useState(false);
+  const [delMsg, setDelMsg] = useState<string | null>(null);
 
   if (loading) return <Skeleton rows={6} />;
   if (!data) {
@@ -212,35 +217,85 @@ export default function LoanDetail() {
           <Empty text={t("common.none")} />
         </Card>
       ) : (
-        cols.map((col) => (
-          <Card key={col.id} style={{ gap: 4 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <T style={{ fontWeight: "700", textDecorationLine: col.status === "reversed" ? "line-through" : "none" }}>{formatPaise(col.amount_paise)}</T>
-              {col.status === "reversed" ? <Badge text={t("collections.reversed_badge")} tone="danger" /> : <Badge text={t(`method.${col.method}` as Key)} />}
-            </View>
-            <T variant="small" tone="muted">
-              {formatDateTime(col.collected_at)} · {col.agent_name ?? "—"}
-              {col.reference ? ` · ${col.reference}` : ""}
-            </T>
-            {isAdmin && !readOnly && col.status === "posted" ? (
-              <ActionCard
-                title={t("del.payment")}
-                icon="trash-outline"
-                submit={t("del.payment")}
-                danger
-                okText={t("collections.reversed")}
-                run={async () => (await supabase.rpc("reverse_collection", { p_collection: col.id, p_reason: reason.trim() })).error}
-                onDone={reload}
-              >
+        (() => {
+          // Balance left after each posted payment: start from today's outstanding (same figure as the
+          // Outstanding tile) and add back what each later payment paid off, newest first.
+          const paidBy = new Map<string, number>();
+          for (const a of data.allocs) if (a.target_type !== "advance_credit") paidBy.set(a.collection_id, (paidBy.get(a.collection_id) ?? 0) + Number(a.amount_paise));
+          let running = Number(o.outstanding_paise ?? 0);
+          const balance = new Map<string, number>();
+          for (const col of cols) {
+            if (col.status !== "posted") continue;
+            balance.set(col.id, running);
+            running += paidBy.get(col.id) ?? 0;
+          }
+          return cols.map((col) => {
+            const canDelete = isAdmin && !readOnly && col.status === "posted";
+            const open = delId === col.id;
+            return (
+              <Card key={col.id} style={{ gap: 4 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <T style={{ flex: 1, fontWeight: "700", textDecorationLine: col.status === "reversed" ? "line-through" : "none" }}>{formatPaise(col.amount_paise)}</T>
+                  {col.status === "reversed" ? <Badge text={t("collections.reversed_badge")} tone="danger" /> : <Badge text={t(`method.${col.method}` as Key)} />}
+                  {canDelete ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t("del.payment")}
+                      hitSlop={8}
+                      onPress={() => {
+                        tap();
+                        setDelId(open ? null : col.id);
+                        setDelMsg(null);
+                        setReason("");
+                      }}
+                      style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: open ? c.danger : c.dangerBg }}
+                    >
+                      <Ionicons name={open ? "close" : "trash-outline"} size={17} color={open ? "#fff" : c.danger} />
+                    </Pressable>
+                  ) : null}
+                </View>
                 <T variant="small" tone="muted">
-                  {t("del.payment_hint")}
+                  {formatDateTime(col.collected_at)} · {col.agent_name ?? "—"}
+                  {col.reference ? ` · ${col.reference}` : ""}
                 </T>
-                {col.in_settlement ? <Msg text={t("err.collection_in_settlement")} tone="warn" /> : null}
-                <Field label={t("common.reason")} value={reason} onChangeText={setReason} maxLength={200} />
-              </ActionCard>
-            ) : null}
-          </Card>
-        ))
+                {balance.has(col.id) ? (
+                  <T variant="small" style={{ fontWeight: "700", color: c.heading }}>
+                    {t("collections.balance_after", { amount: formatPaise(balance.get(col.id) ?? 0) })}
+                  </T>
+                ) : null}
+                {open ? (
+                  <View style={{ gap: 10, marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.line }}>
+                    <T variant="small" tone="muted">
+                      {t("del.payment_hint")}
+                    </T>
+                    {col.in_settlement ? <Msg text={t("err.collection_in_settlement")} tone="warn" /> : null}
+                    <Field label={t("common.reason")} value={reason} onChangeText={setReason} maxLength={200} />
+                    {delMsg ? <Msg text={delMsg} tone="danger" /> : null}
+                    <View style={{ flexDirection: "row", gap: 10 }}>
+                      <Button title={t("common.close")} variant="secondary" style={{ flex: 1 }} onPress={() => setDelId(null)} />
+                      <Button
+                        title={t("del.payment")}
+                        variant="danger"
+                        icon="trash-outline"
+                        busy={delBusy}
+                        style={{ flex: 1 }}
+                        onPress={async () => {
+                          setDelBusy(true);
+                          setDelMsg(null);
+                          const { error } = await supabase.rpc("reverse_collection", { p_collection: col.id, p_reason: reason.trim() });
+                          setDelBusy(false);
+                          if (error) return setDelMsg(/fetch|network/i.test(error.message) ? t("m.no_internet") : tErr(errorCode(error)));
+                          setDelId(null);
+                          reload();
+                        }}
+                      />
+                    </View>
+                  </View>
+                ) : null}
+              </Card>
+            );
+          });
+        })()
       )}
 
       <T variant="h2">{t("nav.penalties")}</T>
