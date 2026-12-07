@@ -15,6 +15,29 @@ export function Stat({ label, value, money = false, tone }: { label: string; val
   );
 }
 
+/** Green hero card from the designs: "Collected today ₹X of ₹Y expected" with a progress bar. Display only. */
+export function Hero({ label, collected, expected, ofLabel, foot }: { label: string; collected: StatValue; expected: StatValue; ofLabel: (amount: string) => string; foot?: ReactNode }) {
+  const c = Number(collected ?? 0);
+  const e = Number(expected ?? 0);
+  const pct = e > 0 ? Math.min(100, Math.round((c / e) * 100)) : 0;
+  return (
+    <div className="hero">
+      <div className="top">
+        <span>{label}</span>
+        <span className="pct">{pct}%</span>
+      </div>
+      <div className="big">
+        {formatPaise(c)}
+        <span className="of">{ofLabel(formatPaise(e))}</span>
+      </div>
+      <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      {foot ? <div className="foot">{foot}</div> : null}
+    </div>
+  );
+}
+
 /** A compact label / value row for secondary numbers inside a <dl className="kv">. */
 export function MiniStat({ label, value, money = false }: { label: string; value: StatValue; money?: boolean }) {
   return (

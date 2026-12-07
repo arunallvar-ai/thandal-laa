@@ -88,6 +88,9 @@ export const ta: Record<keyof typeof en, string> = {
   "dash.settlement_queue": "ஒப்படைப்பு வரிசை",
   "dash.more_numbers": "மேலும் எண்ணிக்கைகள்",
   "dash.rules_pending": "நிதி விதிகள் இன்னும் அங்கீகரிக்கப்படவில்லை. நிர்வாகி அமைப்புகளில் அங்கீகரிக்கும் வரை கடன்கள் மற்றும் வசூல்கள் தடுக்கப்பட்டுள்ளன.",
+  "dash.of_expected": "எதிர்பார்ப்பு {amount}",
+  "dash.auth_claim": "வசூலான ஒவ்வொரு ரூபாயும் அன்றே பதிவு.",
+  "dash.auth_sub": "உங்கள் நிறுவனத்தின் கடன்கள், முகவர்கள், வசூல், தாமதம் — தமிழிலோ ஆங்கிலத்திலோ.",
 
   "borrowers.register": "கடன் பெற்றவரைப் பதிவு செய்",
   "borrowers.full_name": "முழு பெயர்",

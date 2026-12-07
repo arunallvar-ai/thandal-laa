@@ -51,7 +51,7 @@ export async function Header({ session, lang, t, area }: Props) {
   const title = active ? active.org.name : t("app.name");
   const theme = await getTheme();
   return (
-    <header className="topbar">
+    <header className={`topbar ${area}`}>
       <Link href={area === "app" ? "/app" : "/me"} className="brand">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -63,6 +63,10 @@ export async function Header({ session, lang, t, area }: Props) {
         )}
         <span className="name">{title}</span>
       </Link>
+      <span className="spacer" />
+      <div className="desk-only">
+        <LangSwitch lang={lang} />
+      </div>
       <MenuPopover label={t("nav.menu")} summary={<Icon name="menu" />}>
         {area === "app" && session.memberships.length > 1 ? (
           <form action={switchOrgAction} className="menurow">

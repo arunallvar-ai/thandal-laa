@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
-import { Stat, MiniStat, Badge, Empty } from "@/components/ui";
+import { Stat, MiniStat, Badge, Empty, Hero } from "@/components/ui";
 import { formatDate, formatPaise } from "@/lib/money";
 import { todayIst } from "@/lib/dates";
 import { QuickCollect } from "@/components/QuickCollect";
@@ -65,6 +65,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       ) : null}
       {dash.error ? <p className="msg error">{t("err.unknown")}</p> : null}
 
+      <Hero label={t("dash.collected_today")} collected={d.collected_today_paise} expected={d.expected_today_paise} ofLabel={(amount) => t("dash.of_expected", { amount })} />
+
       {active.platformOnly ? null : (
         <QuickCollect
           key={initial?.loanId ?? "search"}
@@ -112,16 +114,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {isAdmin ? (
         <>
           <div className="cards key">
-            <Stat label={t("dash.collected_today")} value={d.collected_today_paise} money />
-            <Stat label={t("dash.expected_today")} value={d.expected_today_paise} money />
             <Stat label={t("dash.overdue")} value={d.overdue_count} tone={Number(d.overdue_count) > 0 ? "danger" : undefined} />
             <Stat label={t("dash.outstanding")} value={d.outstanding_paise} money />
+            <Stat label={t("dash.active_loans")} value={d.active_loans} />
           </div>
           <details className="card more">
             <summary>{t("dash.more_numbers")}</summary>
             <dl className="kv">
               <MiniStat label={t("dash.borrowers")} value={d.borrowers} />
-              <MiniStat label={t("dash.active_loans")} value={d.active_loans} />
               <MiniStat label={t("dash.disbursed")} value={d.principal_disbursed_paise} money />
               <MiniStat label={t("dash.penalty_outstanding")} value={d.penalty_outstanding_paise} money />
               <MiniStat label={t("dash.pending_settlements")} value={d.pending_settlements} />
@@ -132,15 +132,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       ) : (
         <>
           <div className="cards key">
-            <Stat label={t("dash.collected_today")} value={d.collected_today_paise} money />
-            <Stat label={t("dash.expected_today")} value={d.expected_today_paise} money />
             <Stat label={t("dash.pending_collections")} value={d.pending_collection_count} />
+            <Stat label={t("dash.unsettled")} value={d.unsettled_paise} money />
           </div>
           <details className="card more">
             <summary>{t("dash.more_numbers")}</summary>
             <dl className="kv">
               <MiniStat label={t("dash.assigned_borrowers")} value={d.assigned_borrowers} />
-              <MiniStat label={t("dash.unsettled")} value={d.unsettled_paise} money />
               <MiniStat label={t("dash.pending_settlement_amount")} value={d.pending_settlement_paise} money />
             </dl>
           </details>

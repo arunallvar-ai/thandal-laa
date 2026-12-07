@@ -85,6 +85,9 @@ export const en = {
   "dash.settlement_queue": "Settlement queue",
   "dash.more_numbers": "More numbers",
   "dash.rules_pending": "Financial rules are not approved yet. Loans and collections are blocked until the Admin approves them in Settings.",
+  "dash.of_expected": "of {amount} expected",
+  "dash.auth_claim": "Every rupee collected, recorded the same day.",
+  "dash.auth_sub": "Loans, agents, collections and overdue for your agency, in Tamil or English.",
 
   "borrowers.register": "Register borrower",
   "borrowers.full_name": "Full name",
