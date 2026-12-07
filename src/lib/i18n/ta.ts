@@ -323,6 +323,7 @@ export const ta: Record<keyof typeof en, string> = {
   "me.approve": "ஒப்புக்கொள்",
   "me.decline": "மறுக்க",
   "me.revoke": "ஒப்புதலைத் திரும்பப் பெறு",
+  "me.agency_hidden": "ஒரு நிறுவனம் (ஒப்புதல் அளித்த பின் பெயர் தெரியும்)",
   "me.link_approved": "நிறுவனம் ஒப்புக்கொள்ளப்பட்டது.",
   "me.link_declined": "நிறுவனம் இணைக்கப்படவில்லை.",
   "me.no_loans": "ஒப்புக்கொண்ட நிறுவனங்களிலிருந்து இன்னும் கடன்கள் இல்லை.",

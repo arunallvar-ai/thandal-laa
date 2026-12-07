@@ -73,8 +73,8 @@ begin
   perform zz.expect_val('daily schedule: 10 installments', format('select count(*)::text from public.loan_installments where loan_id=%L', lA1), '10');
   perform zz.expect_val('schedule principal sums to loan principal (no float drift)', format('select sum(principal_due_paise)::text from public.loan_installments where loan_id=%L', lA1), '1000000');
   perform zz.expect_val('flat 10% per term => interest 100000', format('select sum(interest_due_paise)::text from public.loan_installments where loan_id=%L', lA1), '100000');
-  perform zz.expect_val('monthly: last installment absorbs principal rounding remainder', format('select principal_due_paise::text from public.loan_installments where loan_id=%L and seq=3', lM), '333335');
-  perform zz.expect_val('monthly: last installment absorbs interest rounding remainder', format('select interest_due_paise::text from public.loan_installments where loan_id=%L and seq=3', lM), '33334');
+  perform zz.expect_val('monthly: whole-rupee instalments, last absorbs principal remainder (0012)', format('select principal_due_paise::text from public.loan_installments where loan_id=%L and seq=3', lM), '333401');
+  perform zz.expect_val('monthly: whole-rupee interest, last absorbs remainder (0012)', format('select interest_due_paise::text from public.loan_installments where loan_id=%L and seq=3', lM), '33400');
   perform zz.expect_val('monthly month-end dates (Jan31, Feb28, Mar31)', format('select string_agg(due_date::text, '','' order by seq) from public.loan_installments where loan_id=%L', lM), '2027-01-31,2027-02-28,2027-03-31');
   perform zz.expect_val('monthly leap-year month-end (2028-02-29)', format('select string_agg(due_date::text, '','' order by seq) from public.loan_installments where loan_id=%L', lL), '2028-01-31,2028-02-29');
   perform zz.expect_val('weekly dates +7 days, final due = 2027-01-25', format('select final_due_date::text from public.loans where id=%L', lW), '2027-01-25');
@@ -141,7 +141,7 @@ begin
   perform zz.login(agentA1);
   r := public.record_collection(orgA, lA1, 150000, 'cash', 'key-A1-0001');
   c1 := (r ->> 'collection_id')::uuid;
-  perform zz.rec('collection allocates interest first then principal (approved order)', (r -> 'allocated' ->> 'interest') = '100000' and (r -> 'allocated' ->> 'principal') = '50000', r::text);
+  perform zz.rec('collection clears instalments oldest first, interest then principal within each (0016)', (r -> 'allocated' ->> 'interest') = '20000' and (r -> 'allocated' ->> 'principal') = '130000', r::text);
   r2 := public.record_collection(orgA, lA1, 150000, 'cash', 'key-A1-0001');
   perform zz.rec('T5 retry with same idempotency key returns same collection (replayed)', (r2 ->> 'collection_id') = (r ->> 'collection_id') and (r2 ->> 'replayed') = 'true', r2::text);
   perform zz.logout();
@@ -212,8 +212,9 @@ begin
   perform zz.expect_err('partial acceptance needs a reason', format('select public.review_settlement(%L,%L,3000)', s2, 'partially_accepted'), 'reason_required');
   perform public.review_settlement(s2, 'partially_accepted', 3000, 'Agent short by 1000, to be paid tomorrow');
   perform zz.expect_err('decided settlement cannot be changed', format('select public.review_settlement(%L,%L,null,%L)', s2, 'rejected', 'again'), 'already_decided');
-  perform zz.logout();
+  perform zz.login(agentA1);
   select md5(string_agg(id::text || amount_paise || status::text || loan_id::text || method::text, ',' order by id)) into h2 from public.collections;
+  perform zz.logout();
   perform zz.rec('T8 settlement review did not modify borrower collections', h1 = h2, h1 || ' / ' || h2);
   perform zz.expect_val('settlement statuses accepted + partially_accepted', format('select string_agg(status::text, '','' order by status) from public.agent_settlements where organization_id=%L', orgA), 'accepted,partially_accepted');
   perform zz.expect_val('settlement events audited (submitted/under_review/accepted...)', format('select count(*)::text from public.agent_settlement_events where settlement_id=%L', s1), '3');

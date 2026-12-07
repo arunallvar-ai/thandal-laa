@@ -12,7 +12,7 @@ interface LinkRow {
   id: string;
   status: string;
   requested_at: string;
-  organizations: { name: string } | { name: string }[] | null;
+  organization_id: string;
 }
 
 export default async function AgenciesPage() {
@@ -20,9 +20,15 @@ export default async function AgenciesPage() {
   if (!session) return null;
   const { t } = await getT();
   const supabase = await createClient();
-  const { data } = await supabase.from("borrower_agency_links").select("id, status, requested_at, organizations(name)").order("requested_at", { ascending: false });
+  // No embedded join: links have no foreign key to organizations, so an embed fails and the page showed nothing.
+  // A borrower can read an agency's name only after approving it (RLS), so pending requests use a neutral label.
+  const [{ data }, { data: orgs }] = await Promise.all([
+    supabase.from("borrower_agency_links").select("id, status, requested_at, organization_id").order("requested_at", { ascending: false }),
+    supabase.from("organizations").select("id, name"),
+  ]);
   const rows = (data ?? []) as LinkRow[];
-  const name = (r: LinkRow) => (Array.isArray(r.organizations) ? r.organizations[0]?.name : r.organizations?.name) ?? "—";
+  const names = new Map<string, string>(((orgs ?? []) as { id: string; name: string }[]).map((o) => [o.id, o.name]));
+  const name = (r: LinkRow) => names.get(r.organization_id) ?? t("me.agency_hidden");
 
   return (
     <>

@@ -320,6 +320,7 @@ export const en = {
   "me.approve": "Approve",
   "me.decline": "Decline",
   "me.revoke": "Withdraw approval",
+  "me.agency_hidden": "An agency (its name shows after you approve)",
   "me.link_approved": "Agency approved.",
   "me.link_declined": "Agency not linked.",
   "me.no_loans": "No loans from approved agencies yet.",
