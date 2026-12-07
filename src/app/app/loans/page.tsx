@@ -106,7 +106,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     </div>
                   </span>
                   <span style={{ textAlign: "right" }}>
-                    <div>{formatPaise(l.outstanding_paise)}</div>
+                    <div className="amt">{formatPaise(l.outstanding_paise)}</div>
                     {l.is_overdue ? <Badge tone="danger">{t("loans.overdue")}</Badge> : <Badge>{t(`status.${l.status}` as never)}</Badge>}
                   </span>
                 </Link>

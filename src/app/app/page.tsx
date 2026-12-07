@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
-import { Stat, Badge, Empty } from "@/components/ui";
+import { Stat, Badge, Empty, Hero } from "@/components/ui";
 import { formatDate, formatPaise } from "@/lib/money";
 import { todayIst } from "@/lib/dates";
 
@@ -62,25 +62,22 @@ export default async function DashboardPage() {
       ) : null}
       {dash.error ? <p className="msg error">{t("err.unknown")}</p> : null}
 
+      <Hero label={t("dash.collected_today")} collected={d.collected_today_paise} expected={d.expected_today_paise} ofLabel={(amount) => t("dash.of_expected", { amount })} />
       {isAdmin ? (
         <div className="cards">
-          <Stat label={t("dash.borrowers")} value={d.borrowers} />
-          <Stat label={t("dash.active_loans")} value={d.active_loans} />
-          <Stat label={t("dash.disbursed")} value={d.principal_disbursed_paise} money />
           <Stat label={t("dash.outstanding")} value={d.outstanding_paise} money />
-          <Stat label={t("dash.expected_today")} value={d.expected_today_paise} money />
-          <Stat label={t("dash.collected_today")} value={d.collected_today_paise} money />
-          <Stat label={t("dash.overdue")} value={d.overdue_count} />
+          <Stat label={t("dash.active_loans")} value={d.active_loans} />
+          <Stat label={t("dash.overdue")} value={d.overdue_count} danger />
+          <Stat label={t("dash.borrowers")} value={d.borrowers} />
+          <Stat label={t("dash.disbursed")} value={d.principal_disbursed_paise} money />
           <Stat label={t("dash.penalty_outstanding")} value={d.penalty_outstanding_paise} money />
           <Stat label={t("dash.pending_settlements")} value={d.pending_settlements} />
           <Stat label={t("dash.pending_settlement_amount")} value={d.pending_settlement_paise} money />
         </div>
       ) : (
         <div className="cards">
-          <Stat label={t("dash.assigned_borrowers")} value={d.assigned_borrowers} />
-          <Stat label={t("dash.expected_today")} value={d.expected_today_paise} money />
-          <Stat label={t("dash.collected_today")} value={d.collected_today_paise} money />
           <Stat label={t("dash.pending_collections")} value={d.pending_collection_count} />
+          <Stat label={t("dash.assigned_borrowers")} value={d.assigned_borrowers} />
           <Stat label={t("dash.unsettled")} value={d.unsettled_paise} money />
           <Stat label={t("dash.pending_settlement_amount")} value={d.pending_settlement_paise} money />
         </div>

@@ -15,6 +15,7 @@ export const en = {
   "nav.my_loans": "My loans",
   "nav.agency_area": "Agency area",
   "nav.switch_agency": "Switch agency",
+  "nav.more": "More",
   "platform.banner": "Platform admin view: read-only. You can see this agency but cannot change anything here.",
 
   "common.save": "Save",
@@ -76,6 +77,9 @@ export const en = {
   "dash.due_list": "Due and overdue",
   "dash.settlement_queue": "Settlement queue",
   "dash.rules_pending": "Financial rules are not approved yet. Loans and collections are blocked until the Admin approves them in Settings.",
+  "dash.of_expected": "of {amount} expected",
+  "dash.auth_claim": "Every rupee collected, recorded the same day.",
+  "dash.auth_sub": "Loans, agents, collections and overdue for your agency, in Tamil or English.",
 
   "borrowers.register": "Register borrower",
   "borrowers.full_name": "Full name",

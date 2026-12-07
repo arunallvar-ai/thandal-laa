@@ -61,16 +61,20 @@ export function CollectForm({ action, loanId, suggestedAmount, isAdmin, labels }
         {labels.amount}
         <input name="amount" inputMode="decimal" autoComplete="off" required defaultValue={suggestedAmount} className="big" />
       </label>
-      <label>
-        {labels.method}
-        <select name="method" defaultValue="cash">
+      {/* Same field name and values as the old <select>, shown as large tap targets. */}
+      <div role="radiogroup" aria-label={labels.method}>
+        <div className="group-label" style={{ marginBottom: 6 }}>
+          {labels.method}
+        </div>
+        <div className="tiles">
           {Object.entries(labels.methods).map(([v, l]) => (
-            <option key={v} value={v}>
+            <label key={v}>
+              <input type="radio" name="method" value={v} defaultChecked={v === "cash"} required />
               {l}
-            </option>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </div>
       <label>
         {labels.reference}
         <input name="reference" autoComplete="off" maxLength={100} />
