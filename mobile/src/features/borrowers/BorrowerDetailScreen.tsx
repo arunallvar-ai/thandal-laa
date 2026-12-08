@@ -6,8 +6,8 @@ import { useI18n, type Key } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useData, must } from "@/lib/useData";
 import { supabase } from "@/lib/supabase";
-import { signedUrl } from "@/lib/upload";
-import { formatDate, formatDateTime, shortRupees } from "@/lib/format";
+import { signedUrl, signedUrls } from "@/lib/upload";
+import { errorCode, formatDate, formatDateTime, shortRupees } from "@/lib/format";
 import { Badge, Button, Card, Chips, Empty, Field, KV, List, Msg, Row, Screen, Skeleton, T } from "@/components/ui";
 import { ActionCard } from "@/components/Action";
 import { AgentPicker } from "@/features/team/AgentPicker";
@@ -15,11 +15,12 @@ import { Thumb } from "@/components/ImageViewer";
 import { PhotoField } from "@/components/PhotoField";
 import { forgetBorrowerPhoto } from "@/lib/borrowerPhotos";
 import { ProofTypePicker, type ProofType } from "@/features/borrowers/NewBorrowerScreen";
+import { AddPhotos, PhotoGrid, docLabel, type NewPhoto } from "@/features/borrowers/MorePhotos";
 
 export default function BorrowerDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { org, isAdmin, readOnly } = useAgency();
-  const { t } = useI18n();
+  const { t, tErr: tErrCode } = useI18n();
   const { c } = useTheme();
   const [photo, setPhoto] = useState<string | null>(null);
   const [proofUrl, setProofUrl] = useState<string | null>(null);
@@ -27,16 +28,18 @@ export default function BorrowerDetail() {
   const { data, loading, refreshing, refresh, reload } = useData(async () => {
     const b = must(await supabase.from("agency_borrowers").select("*").eq("id", id).eq("organization_id", org).maybeSingle()) as Record<string, unknown> | null;
     if (!b) return null;
-    const [loans, attempts, link] = await Promise.all([
+    const [loans, attempts, link, docs] = await Promise.all([
       supabase.from("loan_overview").select("id, loan_number, status, principal_paise, installments_paid_paise, outstanding_paise, next_due_date, is_overdue").eq("agency_borrower_id", id).order("disbursed_on", { ascending: false }),
       supabase.from("collection_attempts").select("id, outcome, promised_date, note, attempted_at").eq("agency_borrower_id", id).order("attempted_at", { ascending: false }).limit(20),
       supabase.from("borrower_agency_links").select("status").eq("agency_borrower_id", id).order("requested_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("borrower_documents").select("id, path, doc_type, note, created_at").eq("organization_id", org).eq("agency_borrower_id", id).order("created_at", { ascending: true }),
     ]);
     return {
       b,
       loans: (loans.data ?? []) as { id: string; loan_number: string; status: string; principal_paise: number; installments_paid_paise: number; outstanding_paise: number; next_due_date: string | null; is_overdue: boolean }[],
       attempts: (attempts.data ?? []) as { id: string; outcome: string; promised_date: string | null; note: string | null; attempted_at: string }[],
       link: link.data as { status: string } | null,
+      docs: (docs.data ?? []) as { id: string; path: string; doc_type: string; note: string | null; created_at: string }[],
     };
   }, [id, org]);
 
@@ -46,6 +49,42 @@ export default function BorrowerDetail() {
   useEffect(() => {
     if (data?.b.id_proof_path) signedUrl("borrower-photos", String(data.b.id_proof_path)).then(setProofUrl);
   }, [data?.b.id_proof_path]);
+  const [docUrls, setDocUrls] = useState<Record<string, string>>({});
+  const docKey = (data?.docs ?? []).map((d) => d.path).join("|");
+  useEffect(() => {
+    const paths = docKey ? docKey.split("|") : [];
+    if (paths.length) signedUrls("borrower-photos", paths).then(setDocUrls);
+  }, [docKey]);
+  const [removeId, setRemoveId] = useState<string | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [docMsg, setDocMsg] = useState<string | null>(null);
+
+  async function addDocs(items: NewPhoto[]) {
+    setDocMsg(null);
+    for (const it of items) {
+      const { error } = await supabase.rpc("add_borrower_document", { p_org: org, p_borrower: id, p_path: it.path, p_doc_type: it.type, p_note: it.note || null });
+      if (error) {
+        setDocMsg(tErr(error));
+        break;
+      }
+    }
+    reload();
+  }
+  async function removeDoc() {
+    if (!removeId) return;
+    setRemoveBusy(true);
+    setDocMsg(null);
+    const { error } = await supabase.rpc("remove_borrower_document", { p_org: org, p_document: removeId });
+    setRemoveBusy(false);
+    if (error) setDocMsg(tErr(error));
+    else {
+      setRemoveId(null);
+      reload();
+    }
+  }
+  function tErr(e: { message?: string; code?: string }) {
+    return /fetch|network/i.test(e.message ?? "") ? t("m.no_internet") : tErrCode(errorCode(e));
+  }
 
   const [agent, setAgent] = useState<string>("");
   const [delReason, setDelReason] = useState("");
@@ -123,6 +162,34 @@ export default function BorrowerDetail() {
             {t("img.tap_to_view")}
           </T>
         ) : null}
+      </Card>
+
+      <Card style={{ gap: 12 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <T variant="h2">{t("docs.title")}</T>
+          {data.docs.length ? <Badge text={t("docs.count", { n: data.docs.length })} /> : null}
+        </View>
+        {data.docs.length ? (
+          <PhotoGrid
+            items={data.docs.map((d) => ({ key: d.id, uri: docUrls[d.path] ?? null, label: docLabel(t, d.doc_type, d.note) }))}
+            onRemove={isAdmin && !readOnly ? (k) => setRemoveId(k) : undefined}
+          />
+        ) : (
+          <T variant="small" tone="muted">
+            {t("docs.none")}
+          </T>
+        )}
+        {removeId ? (
+          <View style={{ gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: c.danger }}>
+            <T variant="small">{t("docs.remove_confirm")}</T>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Button title={t("common.close")} variant="ghost" style={{ flex: 1 }} onPress={() => setRemoveId(null)} />
+              <Button title={t("docs.remove")} variant="danger" style={{ flex: 1 }} busy={removeBusy} onPress={removeDoc} />
+            </View>
+          </View>
+        ) : null}
+        {docMsg ? <Msg text={docMsg} /> : null}
+        {!readOnly ? <AddPhotos org={org} onAdded={addDocs} /> : null}
       </Card>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>

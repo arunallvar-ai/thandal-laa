@@ -17,8 +17,9 @@ interface Props {
   initialPath?: string;
 }
 
-const MAX_BYTES = 5 * 1024 * 1024;
-const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
+/** Matches each bucket's server-side limit (borrower photos: 50 MB, migration 0018). */
+const MAX_BYTES: Record<Props["bucket"], number> = { "borrower-photos": 50 * 1024 * 1024, "agency-logos": 2 * 1024 * 1024, "settlement-evidence": 5 * 1024 * 1024 };
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "application/pdf": "pdf" };
 
 /** Uploads straight to a PRIVATE bucket with the user's own session; storage RLS decides who may write. */
 export function FileUploadField({ name, bucket, orgId, perUser = false, label, uploadedLabel, errorLabel, capture = false, initialPath = "" }: Props) {
@@ -29,7 +30,7 @@ export function FileUploadField({ name, bucket, orgId, perUser = false, label, u
     const file = e.target.files?.[0];
     if (!file) return;
     const ext = EXT[file.type];
-    if (!ext || file.size > MAX_BYTES) {
+    if (!ext || file.size > MAX_BYTES[bucket]) {
       setStatus("error");
       return;
     }

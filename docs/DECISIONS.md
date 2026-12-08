@@ -57,3 +57,9 @@ A payment is applied instalment by instalment (lowest seq first). The loan's all
 once at that point. Previously "interest first" paid the interest of every future instalment before
 any principal, so a full instalment payment left instalment 1 unpaid. Migration 0016; only new
 payments are affected; old allocations are never rewritten (reverse and re-record to fix one).
+
+## D-16 — Unlimited borrower photos (2026-12-08)
+- Besides the face photo and one ID proof, a borrower can have any number of extra photos (`borrower_documents`, migration 0017): Aadhaar, licence, voter ID, PAN, ration card, house, agreement, guarantor, other, with an optional short note.
+- Gallery allows multi-select with no count limit; each photo may be up to 50 MB and HEIC/HEIF is accepted (migration 0018).
+- Staff add through `add_borrower_document` (agents only for borrowers they can read; path must be in the agency folder). Only admins remove, as a soft delete with an audit entry. No direct table writes.
+- Aadhaar rule unchanged: store the image only, never the number; prefer masked Aadhaar.
