@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { formatPaise, parseRupeesToPaise, formatDate } from "../src/lib/money.ts";
 
 test("formatPaise uses Indian grouping and exact paise", () => {
-  assert.equal(formatPaise(0), "₹0.00");
-  assert.equal(formatPaise(5), "₹0.05");
-  assert.equal(formatPaise(99999), "₹999.99");
-  assert.equal(formatPaise(100000), "₹1,000.00");
-  assert.equal(formatPaise(12345678), "₹1,23,456.78");
-  assert.equal(formatPaise(1000000000), "₹1,00,00,000.00");
-  assert.equal(formatPaise(-150), "-₹1.50");
-  assert.equal(formatPaise(null), "₹0.00");
-  assert.equal(formatPaise("250000"), "₹2,500.00");
+  assert.equal(formatPaise(0), "₹0");
+  assert.equal(formatPaise(5), "₹0");
+  assert.equal(formatPaise(99999), "₹1,000");
+  assert.equal(formatPaise(100000), "₹1,000");
+  assert.equal(formatPaise(12345678), "₹1,23,457");
+  assert.equal(formatPaise(1000000000), "₹1,00,00,000");
+  assert.equal(formatPaise(-150), "-₹2");
+  assert.equal(formatPaise(null), "₹0");
+  assert.equal(formatPaise("250000"), "₹2,500");
 });
 
 test("parseRupeesToPaise is exact and strict", () => {

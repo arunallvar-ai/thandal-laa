@@ -44,7 +44,8 @@ test("Tamil dictionary really contains Tamil script", () => {
 });
 
 test("every literal t('key') used in the source exists", () => {
-  const files = walk("src");
+  // Website and mobile app share the same dictionaries.
+  const files = [...walk("src"), ...(statSync("mobile/src", { throwIfNoEntry: false }) ? walk("mobile/src") : [])];
   const missing: string[] = [];
   for (const f of files) {
     const text = readFileSync(f, "utf8");

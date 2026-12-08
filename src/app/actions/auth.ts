@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fail, failKey, str, type ActionState } from "@/lib/action";
 import { getT } from "@/lib/i18n/server";
 import { isLang } from "@/lib/i18n/translate";
+import { isTheme } from "@/lib/theme";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COOKIE_OPTS = { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" as const, secure: true };
@@ -116,4 +117,11 @@ export async function createAgencyAction(_prev: ActionState, fd: FormData): Prom
   (await cookies()).set("org", String(data), { ...COOKIE_OPTS, httpOnly: true });
   revalidatePath("/", "layout");
   redirect("/app");
+}
+
+export async function setThemeAction(fd: FormData): Promise<void> {
+  const theme = str(fd, "theme");
+  if (!isTheme(theme)) return;
+  (await cookies()).set("theme", theme, COOKIE_OPTS);
+  revalidatePath("/", "layout");
 }

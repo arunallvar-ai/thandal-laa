@@ -7,6 +7,7 @@ import { getSession } from "@/lib/session";
 import { fail, failKey, str, strOrNull, UUID_RE, type ActionState } from "@/lib/action";
 import { getT } from "@/lib/i18n/server";
 import { formatPaise, parseRupeesToPaise } from "@/lib/money";
+import { cleanSearch, todayIst } from "@/lib/dates";
 
 const METHODS = ["cash", "upi", "bank_transfer", "cheque", "other"] as const;
 const FREQUENCIES = ["daily", "weekly", "monthly"] as const;
@@ -71,6 +72,9 @@ export async function updateSettingsAction(_p: ActionState, fd: FormData): Promi
   const grace = Number(str(fd, "overdue_grace_days") || "0");
   if (!Number.isInteger(grace) || grace < 0 || grace > 365) return failKey("invalid_value");
   settings.overdue_grace_days = grace;
+  const prefix = str(fd, "loan_number_prefix").toUpperCase();
+  if (prefix && !/^[A-Z0-9]{1,6}$/.test(prefix)) return failKey("invalid_value");
+  settings.loan_number_prefix = prefix;
   settings.agent_can_register_borrowers = fd.get("agent_can_register_borrowers") === "on";
   settings.agent_can_add_penalties = fd.get("agent_can_add_penalties") === "on";
 
@@ -185,11 +189,15 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
   if (!c) return failKey("forbidden");
   const borrower = str(fd, "borrower");
   if (!UUID_RE.test(borrower)) return failKey("borrower_not_found");
+  const loanType = str(fd, "loan_type") || "standard";
+  if (!["standard", "upfront_interest", "interest_only"].includes(loanType)) return failKey("invalid_loan_type");
+  // Empty loan number: the database assigns the agency's next number (e.g. SM-0007).
   const loanNumber = str(fd, "loan_number");
-  if (loanNumber.length < 1 || loanNumber.length > 40) return failKey("invalid_value");
+  if (loanNumber.length > 40) return failKey("invalid_value");
   const principal = parseRupeesToPaise(str(fd, "principal"));
   if (principal === null || principal <= 0) return failKey("invalid_amount");
-  const frequency = str(fd, "frequency");
+  // Monthly-interest loans are always repaid monthly.
+  const frequency = loanType === "interest_only" ? "monthly" : str(fd, "frequency");
   if (!(FREQUENCIES as readonly string[]).includes(frequency)) return failKey("invalid_value");
   const count = Number(str(fd, "installment_count"));
   if (!Number.isInteger(count) || count < 1 || count > 1000) return failKey("invalid_installments");
@@ -200,7 +208,8 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
   const rateText = str(fd, "interest_rate_percent");
   const rate = rateText === "" ? null : Number(rateText);
   if (rate !== null && (!Number.isFinite(rate) || rate < 0 || rate > 1000)) return failKey("invalid_rate");
-  const fixedText = str(fd, "fixed_total");
+  if (loanType !== "standard" && rate === null) return failKey("invalid_rate");
+  const fixedText = loanType === "standard" ? str(fd, "fixed_total") : "";
   const fixed = fixedText === "" ? null : parseRupeesToPaise(fixedText);
   if (fixedText !== "" && fixed === null) return failKey("invalid_amount");
   const agent = strOrNull(fd, "assigned_agent_id");
@@ -209,7 +218,7 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
   const { data, error } = await c.supabase.rpc("create_loan", {
     p_org: c.org,
     p_borrower: borrower,
-    p_loan_number: loanNumber,
+    p_loan_number: loanNumber || null,
     p_principal_paise: principal,
     p_frequency: frequency,
     p_installment_count: count,
@@ -218,6 +227,7 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
     p_interest_rate_percent: rate,
     p_fixed_total_paise: fixed,
     p_assigned_agent_id: agent,
+    p_loan_type: loanType,
   });
   if (error) return fail(error);
   refresh();
@@ -243,6 +253,103 @@ export async function setLoanStatusAction(_p: ActionState, fd: FormData): Promis
 }
 
 /* ---------------- collections ---------------- */
+
+export interface CollectTarget {
+  loanId: string;
+  loanNumber: string;
+  borrowerName: string;
+  borrowerMobile: string;
+  outstandingPaise: number;
+  /** Unpaid instalments due up to today; if none, the next instalment. A suggestion only: the database allocates. */
+  duePaise: number;
+  nextDueDate: string | null;
+  isOverdue: boolean;
+}
+
+/**
+ * Quick-collect search: active loans whose borrower name or mobile matches. Agents only see loans assigned to them
+ * (RLS also limits what is visible). Read-only; the payment itself still goes through record_collection.
+ */
+type Ctx = NonNullable<Awaited<ReturnType<typeof ctx>>>;
+const TARGET_COLS = "id, loan_number, borrower_name, borrower_mobile, outstanding_paise, next_due_date, is_overdue";
+
+/** Active loans visible to the caller (agents: only loans assigned to them; RLS also applies). */
+function targetQuery(c: Ctx) {
+  let query = c.supabase.from("loan_overview").select(TARGET_COLS).eq("organization_id", c.org).eq("status", "active");
+  if (c.role !== "admin") query = query.eq("assigned_agent_id", c.userId);
+  return query;
+}
+
+/** Adds the "due now" suggestion: unpaid instalments due up to today, else the next instalment. */
+async function toTargets(c: Ctx, data: unknown): Promise<CollectTarget[]> {
+  const rows = (data ?? []) as {
+    id: string;
+    loan_number: string;
+    borrower_name: string;
+    borrower_mobile: string;
+    outstanding_paise: number;
+    next_due_date: string | null;
+    is_overdue: boolean;
+  }[];
+  if (rows.length === 0) return [];
+  const { data: inst } = await c.supabase
+    .from("loan_installments")
+    .select("loan_id, due_date, principal_due_paise, interest_due_paise, principal_paid_paise, interest_paid_paise")
+    .in(
+      "loan_id",
+      rows.map((r) => r.id),
+    )
+    .order("seq");
+  const today = todayIst();
+  const due = new Map<string, { upToToday: number; next: number }>();
+  for (const i of (inst ?? []) as { loan_id: string; due_date: string; principal_due_paise: number; interest_due_paise: number; principal_paid_paise: number; interest_paid_paise: number }[]) {
+    const left = Number(i.principal_due_paise) + Number(i.interest_due_paise) - Number(i.principal_paid_paise) - Number(i.interest_paid_paise);
+    if (left <= 0) continue;
+    const d = due.get(i.loan_id) ?? { upToToday: 0, next: 0 };
+    if (i.due_date <= today) d.upToToday += left;
+    else if (d.next === 0) d.next = left;
+    due.set(i.loan_id, d);
+  }
+  return rows.map((r) => {
+    const d = due.get(r.id);
+    return {
+      loanId: r.id,
+      loanNumber: r.loan_number,
+      borrowerName: r.borrower_name,
+      borrowerMobile: r.borrower_mobile,
+      outstandingPaise: Number(r.outstanding_paise),
+      duePaise: d ? d.upToToday || d.next : 0,
+      nextDueDate: r.next_due_date,
+      isOverdue: r.is_overdue,
+    };
+  });
+}
+
+/**
+ * Quick-collect search: active loans whose borrower name or mobile matches. Read-only; the payment itself still goes
+ * through record_collection.
+ */
+export async function searchCollectTargetsAction(raw: string): Promise<{ ok: boolean; items: CollectTarget[] }> {
+  const c = await ctx();
+  if (!c) return { ok: false, items: [] };
+  const q = cleanSearch(raw);
+  if (q.length < 2) return { ok: true, items: [] };
+  const { data, error } = await targetQuery(c)
+    .or(`borrower_name.ilike.%${q}%,borrower_mobile.ilike.%${q}%`)
+    .order("borrower_name", { ascending: true })
+    .limit(10);
+  if (error) return { ok: false, items: [] };
+  return { ok: true, items: await toTargets(c, data) };
+}
+
+/** One loan for quick collect (used when tapping "Collect" in the due list). Null if not active or not visible. */
+export async function collectTargetById(loanId: string): Promise<CollectTarget | null> {
+  const c = await ctx();
+  if (!c || !UUID_RE.test(loanId)) return null;
+  const { data, error } = await targetQuery(c).eq("id", loanId).limit(1);
+  if (error) return null;
+  return (await toTargets(c, data))[0] ?? null;
+}
 
 export async function recordCollectionAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   const c = await ctx();

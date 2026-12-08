@@ -52,7 +52,7 @@ export function SettlementForm({ action, orgId, items, labels }: Props) {
   }, [state]);
 
   const total = useMemo(() => items.filter((i) => selected.includes(i.id)).reduce((s, i) => s + i.amount_paise, 0), [items, selected]);
-  const totalRupees = useMemo(() => `${Math.floor(total / 100)}.${String(total % 100).padStart(2, "0")}`, [total]);
+  const totalRupees = useMemo(() => String(Math.round(total / 100)), [total]);
 
   if (items.length === 0) return <p className="muted">{labels.none}</p>;
 
@@ -88,7 +88,7 @@ export function SettlementForm({ action, orgId, items, labels }: Props) {
       </p>
       <label>
         {labels.amount}
-        <input name="amount" inputMode="decimal" required key={totalRupees} defaultValue={selected.length ? totalRupees : ""} />
+        <input name="amount" inputMode="numeric" required key={totalRupees} defaultValue={selected.length ? totalRupees : ""} />
       </label>
       <label>
         {labels.method}

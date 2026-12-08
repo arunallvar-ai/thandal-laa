@@ -158,7 +158,7 @@ export default async function SettlementsPage() {
                         </label>
                         <label>
                           {t("settlements.accepted_amount")} ({t("settlements.only_partial")})
-                          <input name="accepted_amount" inputMode="decimal" />
+                          <input name="accepted_amount" inputMode="numeric" />
                         </label>
                         <label>
                           {t("common.reason")}

@@ -36,3 +36,30 @@
 - Reads by the platform admin are not written to `audit_logs` (Postgres cannot log SELECTs through RLS). Open item if access logging is required.
 - No API can grant the role. Grant with SQL only: `insert into public.platform_admins (user_id, note) select id, 'super admin' from auth.users where email = '<email>';`
 - The account is a normal Supabase Auth user (e-mail + a strong password chosen by the owner). Weak shared passwords are not acceptable for this role.
+
+## Loan types and loan numbers (migration 0010)
+
+| ID | Decision |
+|---|---|
+| D-11 | Each loan has a type chosen by the Admin: **standard** (agency's approved method), **upfront_interest** (interest = principal x rate% kept when the loan is given; borrower receives principal - interest; instalments repay principal only) and **interest_only** (monthly only; each month principal x rate% interest; full principal with the last instalment; payments always go penalty -> interest -> principal). Early principal repayment of an interest-only loan (foreclosure without the remaining months' interest) is **not built yet**. |
+| D-12 | Loan numbers are optional. Empty -> the database assigns `<prefix>-0001`, `<prefix>-0002` ... per agency. Prefix = `organization_settings.loan_number_prefix` if set, else the initials of the agency name (max 3 Latin letters), else `L`. |
+| D-13 | **Full delete** (owner's decision, migration 0013): deleting a borrower or loan reverses every payment on it (compensating entries, audit kept) and hides it, so it leaves every total and the agent hand-over. Refused only while a payment is inside a settlement. Settlements can be deleted while pending; team members can be removed when they hold no un-handed-over cash. |
+
+## D-14 Per-loan interest rules (0014)
+The agency's financial rules are the default for every new loan. When creating a loan the Admin may choose a different
+interest method, rate basis (Standard loans) and payment order (Standard and Interest-at-start loans) for that loan only.
+Monthly-interest loans always use penalty → interest → principal. The database validates every choice; the choice is
+stored on the loan and in the audit log, and existing loans never change.
+
+## D-15 Payments clear instalments oldest first (2026-12-07)
+A payment is applied instalment by instalment (lowest seq first). The loan's allocation order
+(penalty / interest / principal) applies inside each instalment; "penalty" pays all open penalties
+once at that point. Previously "interest first" paid the interest of every future instalment before
+any principal, so a full instalment payment left instalment 1 unpaid. Migration 0016; only new
+payments are affected; old allocations are never rewritten (reverse and re-record to fix one).
+
+## D-16 — Unlimited borrower photos (2026-12-08)
+- Besides the face photo and one ID proof, a borrower can have any number of extra photos (`borrower_documents`, migration 0017): Aadhaar, licence, voter ID, PAN, ration card, house, agreement, guarantor, other, with an optional short note.
+- Gallery allows multi-select with no count limit; each photo may be up to 50 MB and HEIC/HEIF is accepted (migration 0018).
+- Staff add through `add_borrower_document` (agents only for borrowers they can read; path must be in the agency folder). Only admins remove, as a soft delete with an audit entry. No direct table writes.
+- Aadhaar rule unchanged: store the image only, never the number; prefer masked Aadhaar.

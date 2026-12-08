@@ -1,14 +1,15 @@
 // Money is always integer paise. No floating point is used for arithmetic or parsing.
 
-/** Format integer paise as Indian-grouped rupees, e.g. 12345678 -> "₹1,23,456.78". */
+/**
+ * Format integer paise as whole Indian-grouped rupees, e.g. 12345600 -> "₹1,23,456". The app shows no decimals:
+ * new loans are scheduled in whole rupees (migration 0012); any legacy paise are rounded to the nearest rupee.
+ */
 export function formatPaise(value: number | string | null | undefined): string {
-  if (value === null || value === undefined || value === "") return "₹0.00";
+  if (value === null || value === undefined || value === "") return "₹0";
   const n = typeof value === "string" ? Number(value) : value;
-  if (!Number.isFinite(n)) return "₹0.00";
+  if (!Number.isFinite(n)) return "₹0";
   const neg = n < 0;
-  const abs = Math.abs(Math.trunc(n));
-  const rupees = Math.floor(abs / 100);
-  const paise = abs % 100;
+  const rupees = Math.round(Math.abs(Math.trunc(n)) / 100);
   const digits = String(rupees);
   let grouped: string;
   if (digits.length <= 3) {
@@ -17,7 +18,7 @@ export function formatPaise(value: number | string | null | undefined): string {
     const head = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
     grouped = `${head},${digits.slice(-3)}`;
   }
-  return `${neg ? "-" : ""}₹${grouped}.${String(paise).padStart(2, "0")}`;
+  return `${neg && rupees > 0 ? "-" : ""}₹${grouped}`;
 }
 
 /**
