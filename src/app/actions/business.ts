@@ -14,6 +14,14 @@ const FREQUENCIES = ["daily", "weekly", "monthly"] as const;
 const LOAN_STATUSES = ["active", "closed", "cancelled", "written_off"] as const;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ALLOCATION_PARTS = ["penalty", "interest", "principal"];
+const PROOF_TYPES = ["aadhaar", "voter_id", "pan", "ration_card", "driving_licence", "other"];
+const METHODS_INTEREST = ["flat", "monthly_flat", "reducing_balance", "fixed_total"];
+const BASES = ["per_term", "per_month", "per_year"];
+
+function proofType(fd: FormData): string {
+  const v = str(fd, "id_proof_type");
+  return PROOF_TYPES.includes(v) ? v : "other";
+}
 
 async function ctx() {
   const session = await getSession();
@@ -150,6 +158,8 @@ export async function registerBorrowerAction(_p: ActionState, fd: FormData): Pro
     p_referred_by_text: strOrNull(fd, "referred_by_text"),
     p_referred_by_borrower_id: referredId,
     p_assigned_agent_id: c.role === "admin" ? agentId : null,
+    p_id_proof_path: strOrNull(fd, "id_proof_path"),
+    p_id_proof_type: strOrNull(fd, "id_proof_path") ? proofType(fd) : null,
   });
   if (error) return fail(error);
   refresh();
@@ -176,6 +186,8 @@ export async function updateBorrowerAction(_p: ActionState, fd: FormData): Promi
     p_referred_by_text: strOrNull(fd, "referred_by_text"),
     p_assigned_agent_id: agentId,
     p_status: status === "active" || status === "inactive" ? status : null,
+    p_id_proof_path: strOrNull(fd, "id_proof_path"),
+    p_id_proof_type: strOrNull(fd, "id_proof_path") || fd.get("has_id_proof") === "1" ? proofType(fd) : null,
   });
   if (error) return fail(error);
   refresh();
@@ -214,6 +226,13 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
   if (fixedText !== "" && fixed === null) return failKey("invalid_amount");
   const agent = strOrNull(fd, "assigned_agent_id");
   if (agent && !UUID_RE.test(agent)) return failKey("invalid_agent");
+  // Optional per-loan rules (empty = the agency's rules).
+  const im = str(fd, "interest_method");
+  const rb = str(fd, "rate_basis");
+  const ord = str(fd, "allocation_order");
+  if ((im && !METHODS_INTEREST.includes(im)) || (rb && !BASES.includes(rb))) return failKey("invalid_value");
+  const order = ord ? ord.split(",") : null;
+  if (order && (order.length !== 3 || new Set(order).size !== 3 || !ALLOCATION_PARTS.every((p) => order.includes(p)))) return failKey("allocation_invalid");
 
   const { data, error } = await c.supabase.rpc("create_loan", {
     p_org: c.org,
@@ -224,10 +243,13 @@ export async function createLoanAction(_p: ActionState, fd: FormData): Promise<A
     p_installment_count: count,
     p_disbursed_on: disbursed,
     p_first_due_date: first,
-    p_interest_rate_percent: rate,
+    p_interest_rate_percent: loanType === "standard" && im === "fixed_total" ? null : rate,
     p_fixed_total_paise: fixed,
     p_assigned_agent_id: agent,
     p_loan_type: loanType,
+    p_interest_method: loanType === "standard" && im ? im : null,
+    p_rate_basis: loanType === "standard" && rb ? rb : null,
+    p_allocation_order: loanType === "interest_only" ? null : order,
   });
   if (error) return fail(error);
   refresh();
@@ -514,4 +536,52 @@ export async function reviewSettlementAction(_p: ActionState, fd: FormData): Pro
   if (error) return fail(error);
   refresh();
   return { ok: true, message: t("common.saved") };
+}
+
+/* ---------------- deletes (same database rules as the phone app) ---------------- */
+
+export async function deleteLoanAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const c = await ctx();
+  if (!c) return failKey("forbidden");
+  const id = str(fd, "loan");
+  if (!UUID_RE.test(id)) return failKey("invalid_value");
+  const { error } = await c.supabase.rpc("delete_loan", { p_loan: id, p_reason: str(fd, "reason") });
+  if (error) return fail(error);
+  refresh();
+  redirect("/app/loans");
+}
+
+export async function deleteBorrowerAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const c = await ctx();
+  if (!c) return failKey("forbidden");
+  const id = str(fd, "borrower");
+  if (!UUID_RE.test(id)) return failKey("invalid_value");
+  const { error } = await c.supabase.rpc("delete_borrower", { p_borrower: id, p_reason: str(fd, "reason") });
+  if (error) return fail(error);
+  refresh();
+  redirect("/app/borrowers");
+}
+
+export async function deleteSettlementAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const c = await ctx();
+  if (!c) return failKey("forbidden");
+  const { t } = await getT();
+  const id = str(fd, "settlement");
+  if (!UUID_RE.test(id)) return failKey("invalid_value");
+  const { error } = await c.supabase.rpc("delete_settlement", { p_settlement: id, p_reason: str(fd, "reason") });
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, message: t("del.done") };
+}
+
+export async function removeMemberAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const c = await ctx();
+  if (!c) return failKey("forbidden");
+  const { t } = await getT();
+  const user = str(fd, "user");
+  if (!UUID_RE.test(user)) return failKey("user_not_found");
+  const { error } = await c.supabase.rpc("remove_member", { p_org: c.org, p_user: user, p_reason: str(fd, "reason") });
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, message: t("del.done") };
 }

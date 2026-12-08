@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { SettlementForm } from "@/components/SettlementForm";
 import { Badge, Empty } from "@/components/ui";
 import { formatDateTime, formatPaise } from "@/lib/money";
-import { reviewSettlementAction, submitSettlementAction } from "@/app/actions/business";
+import { reviewSettlementAction, deleteSettlementAction, submitSettlementAction } from "@/app/actions/business";
 
 export const metadata = { title: "Settlements" };
 
@@ -163,6 +163,19 @@ export default async function SettlementsPage() {
                         <label>
                           {t("common.reason")}
                           <input name="reason" maxLength={300} />
+                        </label>
+                      </ActionForm>
+                    </details>
+                  ) : null}
+                  {isAdmin && open && !active.platformOnly ? (
+                    <details className="danger-zone">
+                      <summary>{t("del.settlement")}</summary>
+                      <p className="muted">{t("del.settlement_hint")}</p>
+                      <ActionForm action={deleteSettlementAction} submit={t("del.settlement")} variant="danger">
+                        <input type="hidden" name="settlement" value={s.id} />
+                        <label>
+                          {t("common.reason")}
+                          <input name="reason" required minLength={3} maxLength={200} />
                         </label>
                       </ActionForm>
                     </details>

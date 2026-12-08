@@ -4,10 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession, signedUrl } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { ActionForm } from "@/components/ActionForm";
-import { Badge, Empty } from "@/components/ui";
+import { Badge, Empty, Stat } from "@/components/ui";
 import { formatDate, formatDateTime, formatPaise } from "@/lib/money";
 import { UUID_RE } from "@/lib/action";
-import { recordAttemptAction, updateBorrowerAction } from "@/app/actions/business";
+import { deleteBorrowerAction, recordAttemptAction, updateBorrowerAction } from "@/app/actions/business";
+import { FileUploadField } from "@/components/FileUploadField";
 
 export const metadata = { title: "Borrower" };
 
@@ -15,6 +16,8 @@ interface LoanRow {
   id: string;
   loan_number: string;
   status: string;
+  principal_paise: number;
+  installments_paid_paise: number;
   outstanding_paise: number;
   next_due_date: string | null;
   is_overdue: boolean;
@@ -33,15 +36,20 @@ export default async function BorrowerPage({ params }: { params: Promise<{ id: s
   const { data: b } = await supabase.from("agency_borrowers").select("*").eq("id", id).eq("organization_id", active.organization_id).maybeSingle();
   if (!b) notFound();
 
-  const [{ data: loans }, { data: attempts }, { data: link }, { data: agents }, photo] = await Promise.all([
-    supabase.from("loan_overview").select("id, loan_number, status, outstanding_paise, next_due_date, is_overdue").eq("agency_borrower_id", id).order("disbursed_on", { ascending: false }),
+  const [{ data: loans }, { data: attempts }, { data: link }, { data: agents }, photo, proof] = await Promise.all([
+    supabase.from("loan_overview").select("id, loan_number, status, principal_paise, installments_paid_paise, outstanding_paise, next_due_date, is_overdue").eq("agency_borrower_id", id).order("disbursed_on", { ascending: false }),
     supabase.from("collection_attempts").select("id, outcome, promised_date, note, attempted_at").eq("agency_borrower_id", id).order("attempted_at", { ascending: false }).limit(10),
     supabase.from("borrower_agency_links").select("status").eq("agency_borrower_id", id).maybeSingle(),
     isAdmin
       ? supabase.from("member_directory").select("user_id, full_name, email").eq("organization_id", active.organization_id).eq("role", "agent").eq("status", "active")
       : Promise.resolve({ data: null }),
     signedUrl("borrower-photos", b.photo_path as string | null),
+    signedUrl("borrower-photos", b.id_proof_path as string | null),
   ]);
+  const loanRows = (loans ?? []) as LoanRow[];
+  const mobile = String(b.mobile ?? "");
+  const digits = mobile.replace(/\D/g, "");
+  const directionsUrl = b.latitude !== null && b.longitude !== null ? `https://www.google.com/maps/dir/?api=1&destination=${b.latitude},${b.longitude}` : null;
 
   const mapUrl = b.latitude !== null && b.longitude !== null ? `https://www.google.com/maps?q=${b.latitude},${b.longitude}` : null;
   const outcomes = ["not_home", "refused", "promised", "no_cash", "other"] as const;
@@ -79,7 +87,46 @@ export default async function BorrowerPage({ params }: { params: Promise<{ id: s
           <div className="muted">
             {t("borrowers.portal_link")}: {link ? <Badge tone={link.status === "approved" ? "ok" : "warn"}>{t(`link.${link.status}` as never)}</Badge> : t("borrowers.not_linked")}
           </div>
+          <div className="contact-actions">
+            <a className="btn secondary" href={`tel:${mobile}`}>
+              {t("m.call")}
+            </a>
+            <a className="btn secondary" href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer">
+              WhatsApp
+            </a>
+            {directionsUrl ? (
+              <a className="btn secondary" href={directionsUrl} target="_blank" rel="noopener noreferrer">
+                {t("m.directions")}
+              </a>
+            ) : null}
+          </div>
         </div>
+      </div>
+
+      <h2>{t("borrowers.documents")}</h2>
+      <div className="card docs">
+        <figure>
+          {photo ? (
+            <a href={photo} target="_blank" rel="noopener noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo} alt={t("borrowers.person_photo")} />
+            </a>
+          ) : (
+            <div className="nodoc muted">—</div>
+          )}
+          <figcaption className="muted">{t("borrowers.person_photo")}</figcaption>
+        </figure>
+        <figure>
+          {proof ? (
+            <a href={proof} target="_blank" rel="noopener noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={proof} alt={t("borrowers.id_proof")} />
+            </a>
+          ) : (
+            <div className="nodoc muted">—</div>
+          )}
+          <figcaption className="muted">{b.id_proof_type ? t(`proof.${b.id_proof_type}` as never) : t("borrowers.id_proof")}</figcaption>
+        </figure>
       </div>
 
       <div className="row between">
@@ -90,17 +137,28 @@ export default async function BorrowerPage({ params }: { params: Promise<{ id: s
           </Link>
         ) : null}
       </div>
+      {loanRows.length > 0 ? (
+        <div className="cards">
+          <Stat label={t("bsum.loans")} value={loanRows.length} />
+          <Stat label={t("bsum.given")} value={loanRows.reduce((a, l) => a + Number(l.principal_paise), 0)} money />
+          <Stat label={t("bsum.paid")} value={loanRows.reduce((a, l) => a + Number(l.installments_paid_paise), 0)} money />
+          <Stat label={t("bsum.outstanding")} value={loanRows.filter((l) => l.status === "active").reduce((a, l) => a + Number(l.outstanding_paise), 0)} money />
+        </div>
+      ) : null}
       <div className="card">
-        {(loans ?? []).length === 0 ? (
+        {loanRows.length === 0 ? (
           <Empty>{t("common.none")}</Empty>
         ) : (
           <ul className="list">
-            {((loans ?? []) as LoanRow[]).map((l) => (
+            {loanRows.map((l) => (
               <li key={l.id} className="row between">
                 <Link href={`/app/loans/${l.id}`}>
                   <strong>{l.loan_number}</strong>
                   <div className="muted">
                     {t(`status.${l.status}` as never)} · {t("loans.next_due")}: {formatDate(l.next_due_date)}
+                  </div>
+                  <div className="muted">
+                    {t("bsum.given")} {formatPaise(l.principal_paise)} · {t("bsum.paid")} {formatPaise(l.installments_paid_paise)}
                   </div>
                 </Link>
                 <span>
@@ -184,12 +242,55 @@ export default async function BorrowerPage({ params }: { params: Promise<{ id: s
                 ))}
               </select>
             </label>
+            <FileUploadField
+              name="photo_path"
+              bucket="borrower-photos"
+              orgId={active.organization_id}
+              label={t("borrowers.person_photo")}
+              uploadedLabel={t("upload.done")}
+              errorLabel={t("upload.error")}
+              capture
+            />
+            <label>
+              {t("borrowers.id_proof_type")}
+              <select name="id_proof_type" defaultValue={(b.id_proof_type as string) || "aadhaar"}>
+                {(["aadhaar", "driving_licence", "voter_id", "pan", "ration_card", "other"] as const).map((p) => (
+                  <option key={p} value={p}>
+                    {t(`proof.${p}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <FileUploadField
+              name="id_proof_path"
+              bucket="borrower-photos"
+              orgId={active.organization_id}
+              label={t("borrowers.id_proof")}
+              uploadedLabel={t("upload.done")}
+              errorLabel={t("upload.error")}
+              capture
+            />
+            <p className="muted">{t("borrowers.id_proof_hint")}</p>
+            {b.id_proof_path ? <input type="hidden" name="has_id_proof" value="1" /> : null}
             <label>
               {t("common.status")}
               <select name="status" defaultValue={b.status as string}>
                 <option value="active">{t("common.active")}</option>
                 <option value="inactive">{t("common.inactive")}</option>
               </select>
+            </label>
+          </ActionForm>
+        </details>
+      ) : null}
+      {isAdmin && !active.platformOnly ? (
+        <details className="card danger-zone">
+          <summary>{t("del.borrower")}</summary>
+          <p className="muted">{t("del.borrower_hint")}</p>
+          <ActionForm action={deleteBorrowerAction} submit={t("del.borrower")} variant="danger">
+            <input type="hidden" name="borrower" value={id} />
+            <label>
+              {t("common.reason")}
+              <input name="reason" required minLength={3} maxLength={200} />
             </label>
           </ActionForm>
         </details>

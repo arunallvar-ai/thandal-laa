@@ -81,6 +81,26 @@ export default async function NewBorrowerPage() {
             errorLabel={t("upload.error")}
             capture
           />
+          <label>
+            {t("borrowers.id_proof_type")}
+            <select name="id_proof_type" defaultValue="aadhaar">
+              {(["aadhaar", "driving_licence", "voter_id", "pan", "ration_card", "other"] as const).map((p) => (
+                <option key={p} value={p}>
+                  {t(`proof.${p}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <FileUploadField
+            name="id_proof_path"
+            bucket="borrower-photos"
+            orgId={active.organization_id}
+            label={t("borrowers.id_proof")}
+            uploadedLabel={t("upload.done")}
+            errorLabel={t("upload.error")}
+            capture
+          />
+          <p className="muted">{t("borrowers.id_proof_hint")}</p>
         </ActionForm>
       </div>
     </>

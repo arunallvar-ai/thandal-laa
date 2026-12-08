@@ -4,7 +4,7 @@ import { getSession } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { ActionForm } from "@/components/ActionForm";
 import { Badge } from "@/components/ui";
-import { addAgentAction, setMemberStatusAction } from "@/app/actions/business";
+import { addAgentAction, removeMemberAction, setMemberStatusAction } from "@/app/actions/business";
 
 export const metadata = { title: "Agents" };
 
@@ -68,6 +68,33 @@ export default async function AgentsPage() {
           ))}
         </ul>
       </div>
+      {!active.platformOnly ? (
+        <details className="card danger-zone">
+          <summary>{t("del.member")}</summary>
+          <p className="muted">{t("del.member_hint")}</p>
+          <ActionForm action={removeMemberAction} submit={t("del.member")} variant="danger">
+            <label>
+              {t("nav.agents")}
+              <select name="user" required defaultValue="">
+                <option value="" disabled>
+                  —
+                </option>
+                {((data ?? []) as Member[])
+                  .filter((m) => m.user_id !== session.userId)
+                  .map((m) => (
+                    <option key={m.user_id} value={m.user_id}>
+                      {m.full_name || m.email}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              {t("common.reason")}
+              <input name="reason" required minLength={3} maxLength={200} />
+            </label>
+          </ActionForm>
+        </details>
+      ) : null}
     </>
   );
 }

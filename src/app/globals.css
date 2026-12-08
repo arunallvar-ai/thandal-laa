@@ -1492,6 +1492,69 @@ details[open] > summary ~ * {
   }
 }
 
+/* Ported from the phone app */
+.card .progress {
+  background: var(--line);
+}
+.card .progress > span {
+  background: var(--brand);
+}
+td.late {
+  color: var(--danger);
+  font-weight: 600;
+}
+.balance-after {
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.danger-zone > summary {
+  color: var(--danger);
+}
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.docs figure {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.docs img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+}
+.docs .nodoc {
+  width: 120px;
+  height: 120px;
+  border-radius: 12px;
+  border: 1px dashed var(--line, rgba(0, 0, 0, 0.2));
+  display: grid;
+  place-items: center;
+}
+.preview-card dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  margin: 0;
+}
+.preview-card dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+
 /* Loading placeholder (app/loading.tsx) */
 .page-loading {
   display: grid;
