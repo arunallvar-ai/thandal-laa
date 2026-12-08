@@ -1492,6 +1492,34 @@ details[open] > summary ~ * {
   }
 }
 
+/* Loading placeholder (app/loading.tsx) */
+.page-loading {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+}
+.sk {
+  border-radius: 14px;
+  background: currentColor;
+  opacity: 0.08;
+  animation: sk-pulse 1.2s ease-in-out infinite;
+}
+.sk-title {
+  height: 28px;
+  width: 40%;
+}
+.sk-hero {
+  height: 120px;
+}
+.sk-row {
+  height: 64px;
+}
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.16;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

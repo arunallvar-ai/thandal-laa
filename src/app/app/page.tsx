@@ -29,13 +29,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const org = active.organization_id;
   const isAdmin = active.role === "admin";
 
-  const dash = isAdmin ? await supabase.rpc("admin_dashboard", { p_org: org }) : await supabase.rpc("agent_dashboard", { p_org: org });
-  const d = (dash.data ?? {}) as Record<string, number>;
-
-  const settings = isAdmin ? await supabase.from("organization_settings").select("financial_rules_status").eq("organization_id", org).maybeSingle() : null;
-  const rulesPending = isAdmin && settings?.data?.financial_rules_status !== "approved";
-
-  const initial = sp.collect && !active.platformOnly ? await collectTargetById(sp.collect) : null;
   const today = todayIst();
   let loansQ = supabase
     .from("loan_overview")
@@ -44,17 +37,25 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     .eq("status", "active")
     .lte("next_due_date", today);
   if (!isAdmin) loansQ = loansQ.eq("assigned_agent_id", session.userId);
-  const { data: dueLoans } = await loansQ.order("next_due_date", { ascending: true }).limit(15);
 
-  const { data: pendingSettlements } = isAdmin
-    ? await supabase
-        .from("settlement_feed")
-        .select("id, agent_name, agent_email, submitted_amount_paise, submitted_at")
-        .eq("organization_id", org)
-        .in("status", ["submitted", "under_review"])
-        .order("submitted_at", { ascending: true })
-        .limit(10)
-    : { data: null };
+  // Ask the database everything at once instead of one question after another.
+  const [dash, settings, initial, { data: dueLoans }, { data: pendingSettlements }] = await Promise.all([
+    isAdmin ? supabase.rpc("admin_dashboard", { p_org: org }) : supabase.rpc("agent_dashboard", { p_org: org }),
+    isAdmin ? supabase.from("organization_settings").select("financial_rules_status").eq("organization_id", org).maybeSingle() : Promise.resolve(null),
+    sp.collect && !active.platformOnly ? collectTargetById(sp.collect) : Promise.resolve(null),
+    loansQ.order("next_due_date", { ascending: true }).limit(15),
+    isAdmin
+      ? supabase
+          .from("settlement_feed")
+          .select("id, agent_name, agent_email, submitted_amount_paise, submitted_at")
+          .eq("organization_id", org)
+          .in("status", ["submitted", "under_review"])
+          .order("submitted_at", { ascending: true })
+          .limit(10)
+      : Promise.resolve({ data: null }),
+  ]);
+  const d = (dash.data ?? {}) as Record<string, number>;
+  const rulesPending = isAdmin && settings?.data?.financial_rules_status !== "approved";
 
   return (
     <>

@@ -49,9 +49,9 @@ export default async function SettlementsPage() {
   const evidence: Record<string, string | null> = {};
   if (isAdmin && list.length > 0) {
     const { data: ev } = await supabase.from("agent_settlements").select("id, evidence_path").in("id", list.map((s) => s.id));
-    for (const e of (ev ?? []) as { id: string; evidence_path: string | null }[]) {
-      evidence[e.id] = await signedUrl("settlement-evidence", e.evidence_path);
-    }
+    const evRows = (ev ?? []) as { id: string; evidence_path: string | null }[];
+    const urls = await Promise.all(evRows.map((e) => signedUrl("settlement-evidence", e.evidence_path)));
+    evRows.forEach((e, i) => (evidence[e.id] = urls[i]));
   }
 
   let items: { id: string; label: string; amount_paise: number }[] = [];
